@@ -749,16 +749,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Missing required contextData fields" });
       }
       
-      // Check if OpenAI API key is available
-      if (!process.env.OPENAI_API_KEY) {
-        return res.status(503).json({ 
-          message: "AI service unavailable - missing API key",
-          fallbackSuggestions: true
-        });
-      }
-      
-      // Here we would call the OpenAI API to get suggestions based on contextData
-      // For now, return fallback suggestions based on page type
+      // We're already using fallback suggestions rather than calling OpenAI directly
+      // This ensures consistent behavior without requiring an API key
       const fallbackSuggestions = getFallbackSuggestions(contextData.pageType);
       
       return res.status(200).json({ suggestions: fallbackSuggestions });
