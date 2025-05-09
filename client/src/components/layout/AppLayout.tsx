@@ -21,7 +21,12 @@ export default function AppLayout({ children, user, onLogout }: AppLayoutProps) 
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-gray-100">
-      <Sidebar isOpen={isSidebarOpen} toggleSidebar={toggleSidebar} />
+      <Sidebar 
+        isOpen={isSidebarOpen} 
+        toggleSidebar={toggleSidebar} 
+        userName={user.fullName}
+        onLogout={onLogout}
+      />
       
       <main className="flex-grow md:ml-64 transition-all">
         <Header 

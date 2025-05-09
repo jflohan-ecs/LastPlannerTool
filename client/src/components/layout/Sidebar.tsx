@@ -1,14 +1,14 @@
 import { Link, useLocation } from "wouter";
-import { useAuth } from "@/contexts/AuthContext";
 
 interface SidebarProps {
   isOpen: boolean;
   toggleSidebar: () => void;
+  userName?: string;
+  onLogout?: () => void;
 }
 
-export default function Sidebar({ isOpen, toggleSidebar }: SidebarProps) {
+export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onLogout }: SidebarProps) {
   const [location] = useLocation();
-  const { user, logout } = useAuth();
 
   const navigationItems = [
     { path: "/", label: "Dashboard", icon: "dashboard" },
@@ -48,7 +48,7 @@ export default function Sidebar({ isOpen, toggleSidebar }: SidebarProps) {
         <div className="px-4 py-2">
           <div className="flex items-center space-x-2 bg-primary-800 rounded-md p-2">
             <span className="material-icons text-sm">person</span>
-            <span className="text-sm font-medium">{user?.fullName || 'Guest'}</span>
+            <span className="text-sm font-medium">{userName}</span>
           </div>
         </div>
 
@@ -72,15 +72,17 @@ export default function Sidebar({ isOpen, toggleSidebar }: SidebarProps) {
               </li>
             ))}
             
-            <li>
-              <button 
-                onClick={logout} 
-                className="w-full flex items-center space-x-2 p-2 rounded-md hover:bg-primary-600 transition-colors"
-              >
-                <span className="material-icons text-sm">logout</span>
-                <span>Logout</span>
-              </button>
-            </li>
+            {onLogout && (
+              <li>
+                <button 
+                  onClick={onLogout} 
+                  className="w-full flex items-center space-x-2 p-2 rounded-md hover:bg-primary-600 transition-colors"
+                >
+                  <span className="material-icons text-sm">logout</span>
+                  <span>Logout</span>
+                </button>
+              </li>
+            )}
           </ul>
         </nav>
       </aside>
