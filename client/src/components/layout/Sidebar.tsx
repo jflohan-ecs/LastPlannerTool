@@ -49,64 +49,64 @@ export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onL
       )}
       
       <aside className={`
-        bg-primary-700 text-white w-full md:w-64 fixed md:static h-full z-30
+        bg-slate-800 text-white w-full md:w-72 fixed md:static h-full z-30
         transition-transform duration-300 ease-in-out 
         ${isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
       `}>
-        <div className="p-4 flex items-center justify-between md:justify-center">
-          <h1 className="text-xl font-bold tracking-tight">LastPlanner</h1>
+        <div className="p-6 flex items-center justify-between md:justify-center">
+          <h1 className="text-2xl font-bold tracking-tight">LastPlanner</h1>
           <button className="md:hidden text-white" onClick={toggleSidebar}>
             <span className="material-icons">close</span>
           </button>
         </div>
         
-        <div className="px-4 py-2">
-          <div className="flex items-center space-x-2 bg-primary-800 rounded-md p-2">
-            <span className="material-icons text-sm">person</span>
-            <span className="text-sm font-medium">{userName}</span>
+        <div className="px-6 py-3">
+          <div className="flex items-center space-x-2 bg-slate-700 rounded-md p-3">
+            <span className="material-icons">person</span>
+            <span className="font-medium">{userName}</span>
           </div>
         </div>
 
-        <nav className="p-4">
-          <ul className="space-y-2">
+        <nav className="px-6 py-4">
+          <ul className="space-y-3">
             {navigationItems.map((item) => (
               <li key={item.path}>
                 <Link 
                   href={item.path} 
                   className={`
-                    flex items-center space-x-2 p-2 rounded-md transition-colors
+                    flex items-center space-x-3 p-3 rounded-md transition-colors
                     ${location === item.path 
-                      ? 'bg-primary-800' 
-                      : 'hover:bg-primary-600'
+                      ? 'bg-slate-700' 
+                      : 'hover:bg-slate-700'
                     }
                   `}
                 >
-                  <span className="material-icons text-sm">{item.icon}</span>
-                  <span className="text-sm font-medium">{item.label}</span>
+                  <span className="material-icons">{item.icon}</span>
+                  <span className="font-medium">{item.label}</span>
                 </Link>
               </li>
             ))}
             
             {/* AI Features Section */}
-            <li className="pt-4 mt-4 border-t border-primary-600">
-              <div className="px-2 mb-2">
-                <span className="text-xs uppercase font-semibold text-primary-300">AI Features</span>
+            <li className="pt-5 mt-5 border-t border-slate-700">
+              <div className="px-3 mb-3">
+                <span className="text-sm uppercase font-semibold text-slate-300">AI Features</span>
               </div>
-              <ul className="space-y-2">
+              <ul className="space-y-3">
                 {aiNavigationItems.map((item) => (
                   <li key={item.path}>
                     <Link 
                       href={item.path} 
                       className={`
-                        flex items-center space-x-2 p-2 rounded-md transition-colors
+                        flex items-center space-x-3 p-3 rounded-md transition-colors
                         ${location === item.path 
-                          ? 'bg-primary-800' 
-                          : 'hover:bg-primary-600'
+                          ? 'bg-slate-700' 
+                          : 'hover:bg-slate-700'
                         }
                       `}
                     >
-                      <span className="material-icons text-sm">{item.icon}</span>
-                      <span className="text-sm font-medium">{item.label}</span>
+                      <span className="material-icons">{item.icon}</span>
+                      <span className="font-medium">{item.label}</span>
                     </Link>
                   </li>
                 ))}
@@ -115,13 +115,13 @@ export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onL
             
             {/* Logout button */}
             {onLogout && (
-              <li className="pt-4 mt-4 border-t border-primary-600">
+              <li className="pt-5 mt-5 border-t border-slate-700">
                 <button 
                   onClick={onLogout} 
-                  className="w-full flex items-center space-x-2 p-2 rounded-md hover:bg-primary-600 transition-colors"
+                  className="w-full flex items-center space-x-3 p-3 rounded-md hover:bg-slate-700 transition-colors"
                 >
-                  <span className="material-icons text-sm">logout</span>
-                  <span className="text-sm font-medium">Logout</span>
+                  <span className="material-icons">logout</span>
+                  <span className="font-medium">Logout</span>
                 </button>
               </li>
             )}
