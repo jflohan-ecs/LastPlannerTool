@@ -22,6 +22,9 @@ import {
 import { AITooltip } from "@/components/ui/ai-tooltip";
 import { AITooltipPro } from "@/components/ui/ai-tooltip-pro";
 import { type AIContextData } from "@/lib/aiService";
+import { SwipeableConstraintCard } from "@/components/constraints/SwipeableConstraintCard";
+import { useResponsive, MobileOnly, DesktopOnly } from "@/components/layout/ResponsiveContainer";
+import { Badge } from "@/components/ui/badge";
 
 interface Constraint {
   id: number;
@@ -363,64 +366,94 @@ export default function Constraints() {
               </div>
             ) : (
               <div className="space-y-4">
-                {filteredConstraints.map((constraint: Constraint) => {
-                  const task = tasks.find((t: Task) => t.id === constraint.taskId);
-                  const constraintType = processTypes.find((t: any) => t.name.toLowerCase() === constraint.type);
+                {(() => {
+                  const { isMobile } = useResponsive();
                   
-                  return (
-                    <Card key={constraint.id} className="overflow-hidden">
-                      <div className={`h-1 ${
-                        constraint.status === 'blocked' ? 'bg-red-500' : 
-                        constraint.status === 'in_progress' ? 'bg-amber-500' : 
-                        'bg-green-500'
-                      }`}></div>
-                      <CardContent className="p-4">
-                        <div className="flex flex-col md:flex-row gap-4 justify-between">
-                          <div>
-                            <div className="flex items-center gap-2 mb-1">
-                              <h3 className="font-medium">{constraint.description}</h3>
-                              <span 
-                                className="inline-flex items-center text-xs px-2 py-0.5 rounded-full"
-                                style={{
-                                  backgroundColor: constraintType?.color ? `${constraintType.color}20` : '#e5e7eb',
-                                  color: constraintType?.color || '#6b7280'
-                                }}
-                              >
-                                {constraint.type.charAt(0).toUpperCase() + constraint.type.slice(1)}
-                              </span>
+                  return filteredConstraints.map((constraint: Constraint) => {
+                    const task = tasks.find((t: Task) => t.id === constraint.taskId);
+                    const constraintType = processTypes.find((t: any) => t.name.toLowerCase() === constraint.type);
+                    
+                    // For mobile view - use SwipeableConstraintCard
+                    if (isMobile) {
+                      return (
+                        <SwipeableConstraintCard
+                          key={constraint.id}
+                          constraint={{
+                            id: constraint.id,
+                            description: constraint.description,
+                            type: constraint.type,
+                            status: constraint.status as any,
+                            assignedTo: constraint.assignedTo,
+                            createdAt: constraint.createdAt,
+                            taskName: task?.name,
+                            dueDate: constraint.dueDate
+                          }}
+                          onResolve={(id) => handleStatusChange(id, 'resolved')}
+                          onBlock={(id) => handleStatusChange(id, 'blocked')}
+                          onViewDetails={(id) => {
+                            // TODO: Open constraint details
+                            console.log(`View details for constraint ${id}`);
+                          }}
+                        />
+                      );
+                    }
+                    
+                    // For desktop view - use original card design
+                    return (
+                      <Card key={constraint.id} className="overflow-hidden">
+                        <div className={`h-1 ${
+                          constraint.status === 'blocked' ? 'bg-red-500' : 
+                          constraint.status === 'in_progress' ? 'bg-amber-500' : 
+                          'bg-green-500'
+                        }`}></div>
+                        <CardContent className="p-4">
+                          <div className="flex flex-col md:flex-row gap-4 justify-between">
+                            <div>
+                              <div className="flex items-center gap-2 mb-1">
+                                <h3 className="font-medium">{constraint.description}</h3>
+                                <span 
+                                  className="inline-flex items-center text-xs px-2 py-0.5 rounded-full"
+                                  style={{
+                                    backgroundColor: constraintType?.color ? `${constraintType.color}20` : '#e5e7eb',
+                                    color: constraintType?.color || '#6b7280'
+                                  }}
+                                >
+                                  {constraint.type.charAt(0).toUpperCase() + constraint.type.slice(1)}
+                                </span>
+                              </div>
+                              
+                              <p className="text-sm text-gray-500">
+                                {task ? `Task: ${task.name}` : 'Unknown Task'} • 
+                                Assigned to: {constraint.assignedTo} • 
+                                Created: {new Date(constraint.createdAt).toLocaleDateString()}
+                              </p>
                             </div>
                             
-                            <p className="text-sm text-gray-500">
-                              {task ? `Task: ${task.name}` : 'Unknown Task'} • 
-                              Assigned to: {constraint.assignedTo} • 
-                              Created: {new Date(constraint.createdAt).toLocaleDateString()}
-                            </p>
+                            <div className="flex items-center gap-2 whitespace-nowrap">
+                              <Select 
+                                value={constraint.status} 
+                                onValueChange={(value) => handleStatusChange(constraint.id, value)}
+                              >
+                                <SelectTrigger className="w-[130px]">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="blocked">Blocked</SelectItem>
+                                  <SelectItem value="in_progress">In Progress</SelectItem>
+                                  <SelectItem value="resolved">Resolved</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              
+                              <Button variant="ghost" size="icon">
+                                <span className="material-icons text-gray-500">more_vert</span>
+                              </Button>
+                            </div>
                           </div>
-                          
-                          <div className="flex items-center gap-2 whitespace-nowrap">
-                            <Select 
-                              value={constraint.status} 
-                              onValueChange={(value) => handleStatusChange(constraint.id, value)}
-                            >
-                              <SelectTrigger className="w-[130px]">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="blocked">Blocked</SelectItem>
-                                <SelectItem value="in_progress">In Progress</SelectItem>
-                                <SelectItem value="resolved">Resolved</SelectItem>
-                              </SelectContent>
-                            </Select>
-                            
-                            <Button variant="ghost" size="icon">
-                              <span className="material-icons text-gray-500">more_vert</span>
-                            </Button>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
+                        </CardContent>
+                      </Card>
+                    );
+                  });
+                })()}
               </div>
             )}
           </CardContent>

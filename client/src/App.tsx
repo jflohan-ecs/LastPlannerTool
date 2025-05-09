@@ -13,6 +13,8 @@ import ConstraintPrediction from "@/pages/ConstraintPrediction";
 import RiskAnalysis from "@/pages/RiskAnalysis";
 import Login from "@/pages/Login";
 import AppLayout from "@/components/layout/AppLayout";
+import { BottomNav } from "@/components/layout/BottomNav";
+import ResponsiveProvider from "@/components/layout/ResponsiveContainer";
 import { useState, useEffect } from "react";
 
 // Simplified App with direct state management for debugging
@@ -73,26 +75,29 @@ function App() {
 
   return (
     <ThemeProvider defaultTheme="light" storageKey="lastplanner-theme">
-      <TooltipProvider>
-        <Toaster />
-        {!user ? (
-          <Login onLogin={handleLogin} />
-        ) : (
-          <AppLayout user={user} onLogout={handleLogout}>
-            <Switch>
-              <Route path="/" component={Dashboard} />
-              <Route path="/projects" component={Projects} />
-              <Route path="/tasks/prioritization" component={TaskPrioritization} />
-              <Route path="/makeready" component={MakeReady} />
-              <Route path="/constraints" component={Constraints} />
-              <Route path="/commitments" component={Commitments} />
-              <Route path="/ai/constraint-prediction" component={ConstraintPrediction} />
-              <Route path="/ai/risk-analysis" component={RiskAnalysis} />
-              <Route component={NotFound} />
-            </Switch>
-          </AppLayout>
-        )}
-      </TooltipProvider>
+      <ResponsiveProvider>
+        <TooltipProvider>
+          <Toaster />
+          {!user ? (
+            <Login onLogin={handleLogin} />
+          ) : (
+            <AppLayout user={user} onLogout={handleLogout}>
+              <Switch>
+                <Route path="/" component={Dashboard} />
+                <Route path="/projects" component={Projects} />
+                <Route path="/tasks/prioritization" component={TaskPrioritization} />
+                <Route path="/makeready" component={MakeReady} />
+                <Route path="/constraints" component={Constraints} />
+                <Route path="/commitments" component={Commitments} />
+                <Route path="/ai/constraint-prediction" component={ConstraintPrediction} />
+                <Route path="/ai/risk-analysis" component={RiskAnalysis} />
+                <Route component={NotFound} />
+              </Switch>
+              <BottomNav />
+            </AppLayout>
+          )}
+        </TooltipProvider>
+      </ResponsiveProvider>
     </ThemeProvider>
   );
 }

@@ -1,13 +1,5 @@
-import OpenAI from "openai";
-
-// Initialize OpenAI with API key from environment variables
-const openai = new OpenAI({
-  apiKey: import.meta.env.VITE_OPENAI_API_KEY || undefined,
-  dangerouslyAllowBrowser: true // Note: In production, this should be handled server-side
-});
-
-// the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-const MODEL = "gpt-4o";
+// Note: we're no longer initializing OpenAI directly in the browser
+// Instead we'll use the server-side API endpoints
 
 export interface AIContextData {
   context: string;
@@ -119,38 +111,21 @@ export async function analyzeProjectRisks(projectId: number): Promise<{
 
 export async function getAISuggestions(contextData: AIContextData): Promise<AISuggestion[]> {
   try {
-    // Check if API key is available
-    if (!openai.apiKey) {
-      console.warn('OpenAI API key not found. Using fallback suggestions.');
-      return getFallbackSuggestions(contextData.pageType);
-    }
-
-    const prompt = generatePrompt(contextData);
-    
-    const response = await openai.chat.completions.create({
-      model: MODEL,
-      messages: [
-        {
-          role: "system",
-          content: "You are an AI assistant specialized in construction project management using the Last Planner System. Provide concise, actionable suggestions based on the current context."
-        },
-        {
-          role: "user",
-          content: prompt
-        }
-      ],
-      response_format: { type: "json_object" },
-      temperature: 0.3,
-      max_tokens: 500
+    // Use server-side endpoint for AI suggestions
+    const response = await fetch(`/api/ai/suggestions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(contextData),
     });
 
-    const content = response.choices[0].message.content;
-    if (!content) {
-      throw new Error("Empty response from OpenAI API");
+    if (!response.ok) {
+      throw new Error('Failed to fetch AI suggestions');
     }
 
-    const parsedContent = JSON.parse(content);
-    return parsedContent.suggestions || [];
+    const data = await response.json();
+    return data.suggestions || [];
     
   } catch (error) {
     console.error("Error getting AI suggestions:", error);
