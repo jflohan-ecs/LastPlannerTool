@@ -8,6 +8,7 @@ import Projects from "@/pages/Projects";
 import MakeReady from "@/pages/MakeReady";
 import Constraints from "@/pages/Constraints";
 import Commitments from "@/pages/Commitments";
+import TaskPrioritization from "@/pages/TaskPrioritization"; 
 import ConstraintPrediction from "@/pages/ConstraintPrediction";
 import RiskAnalysis from "@/pages/RiskAnalysis";
 import Login from "@/pages/Login";
@@ -81,6 +82,7 @@ function App() {
             <Switch>
               <Route path="/" component={Dashboard} />
               <Route path="/projects" component={Projects} />
+              <Route path="/tasks/prioritization" component={TaskPrioritization} />
               <Route path="/makeready" component={MakeReady} />
               <Route path="/constraints" component={Constraints} />
               <Route path="/commitments" component={Commitments} />
