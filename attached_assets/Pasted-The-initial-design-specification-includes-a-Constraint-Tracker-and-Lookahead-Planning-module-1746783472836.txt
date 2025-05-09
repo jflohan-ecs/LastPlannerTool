@@ -1,0 +1,39 @@
+The initial design specification includes a **Constraint Tracker** and **Lookahead Planning** module, which implicitly addresses *make-ready requirements*. However, it does not yet explicitly define a **dedicated process mapper** for capturing and visualising each activity’s **detailed readiness criteria**, such as:
+
+* **Labour availability**
+* **Material delivery**
+* **Design completeness**
+* **Permits / approvals**
+* **Predecessor tasks**
+* **Access arrangements**
+* **Tooling / plant readiness**
+* **Environmental conditions**
+
+This gap can be addressed by introducing a **Make-Ready Process Mapper** module as a distinct or extended feature.
+
+---
+
+### **Proposed Addition: Make-Ready Process Mapper**
+
+| Feature                          | Description                                                                                                           |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **Visual Workflow Mapping**      | Flowchart-style interface for defining readiness steps for each task or trade (e.g., Swimlane or BPMN-style diagrams) |
+| **Task-Level Readiness Matrix**  | Checklist of standard and custom readiness criteria, stored per activity                                              |
+| **Status Dashboard**             | Traffic-light or RAG status showing make-ready progress by task, zone, or trade                                       |
+| **Responsible Party Assignment** | Assigns individuals or subcontractors to each make-ready item                                                         |
+| **Alerts & Notifications**       | Push alerts when readiness milestones are at risk of delay                                                            |
+| **Integration with Lookahead**   | Links to the Pull Plan and Lookahead schedule, triggering readiness checks 2–6 weeks ahead                            |
+| **Templates**                    | Reusable templates for common processes (e.g., M\&E install, concrete pour, façade panel fix)                         |
+
+---
+
+### **Benefits**
+
+* Ensures no task reaches the commitment board without meeting preconditions
+* Encourages proactive rather than reactive constraint removal
+* Formalises team accountability in the make-ready process
+* Enables production forecasting with higher reliability
+
+---
+
+Would you like this embedded within the **Constraint Tracker**, or as a **separate module with visual process diagrams**?

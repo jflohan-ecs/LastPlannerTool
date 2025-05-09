@@ -1,0 +1,93 @@
+Here is a **Replit implementation outline** for your Last Planner-based production management tool. This assumes you're targeting a **modular, scalable MVP** with a clear route to future expansion. The outline is structured across setup, modules, milestones, and data flow.
+
+---
+
+## ✅ 1. **Replit Project Setup**
+
+| Component          | Choice                                                                                                |
+| ------------------ | ----------------------------------------------------------------------------------------------------- |
+| **Project Type**   | Node.js (with Express) or Replit’s new `@replit/framework` if using web containers                    |
+| **Frontend**       | React (via Vite or Create React App) using TailwindCSS                                                |
+| **Backend**        | Express.js with REST endpoints or GraphQL (if preferred)                                              |
+| **Database**       | PostgreSQL via [Supabase](https://supabase.com/) (hosted externally but free tier sufficient for MVP) |
+| **Authentication** | Supabase Auth (email/password + RBAC support)                                                         |
+| **Hosting**        | Replit deploy (initial), GitHub Actions (later CI/CD)                                                 |
+
+**Setup Tasks:**
+
+* Initialise Git repo on GitHub and link to Replit
+* Install dependencies: `react`, `express`, `tailwindcss`, `supabase-js`, `uuid`, `date-fns`, `socket.io`
+* Set up Supabase project with schema
+
+---
+
+## 🧱 2. **Data Model (MVP)**
+
+| Table                    | Key Fields                                                                         |
+| ------------------------ | ---------------------------------------------------------------------------------- |
+| **Users**                | id, name, email, role (admin/planner/trade/viewer)                                 |
+| **Projects**             | id, name, description, start\_date, end\_date                                      |
+| **Tasks**                | id, name, project\_id, phase, status, planned\_start, duration                     |
+| **Constraints**          | id, task\_id, description, status (paused/released/workflow), linked\_workflow\_id |
+| **Readiness\_Workflows** | id, task\_id, name, steps (JSON)                                                   |
+| **Commitments**          | task\_id, user\_id, committed\_start, completed, status                            |
+| **Variance\_Logs**       | id, task\_id, reason, date, description                                            |
+
+---
+
+## 📦 3. **Core Modules (MVP)**
+
+| Module                  | Frontend UI                               | Backend Routes                                    |
+| ----------------------- | ----------------------------------------- | ------------------------------------------------- |
+| **Login/Auth**          | Login form, session context               | `/api/login`, `/api/logout`, `/api/me`            |
+| **Milestone Mapper**    | Timeline Gantt view                       | `/api/projects/:id/milestones`                    |
+| **Pull Plan Builder**   | Phase swimlanes, dependency lines         | `/api/projects/:id/phases`                        |
+| **Lookahead Scheduler** | 3–6 week lookahead list                   | `/api/projects/:id/tasks?filter=lookahead`        |
+| **Make-Ready Mapper**   | Workflow canvas, checklist matrix         | `/api/workflows/:id`, `/api/tasks/:id/readiness`  |
+| **Constraint Tracker**  | Table view with filter and status         | `/api/constraints`, `/api/constraints/:id/update` |
+| **Commitment Board**    | Kanban-style weekly board                 | `/api/commitments`, `/api/tasks/:id/commit`       |
+| **Metrics Dashboard**   | Charts: PPC, variance, constraint heatmap | `/api/metrics/ppc`, `/api/metrics/constraints`    |
+
+---
+
+## 🧩 4. **Milestone-Based Build Plan**
+
+| Sprint       | Objective                     | Key Output                          |
+| ------------ | ----------------------------- | ----------------------------------- |
+| **Sprint 0** | Replit + Supabase setup       | Auth, database seed, project config |
+| **Sprint 1** | Tasks + Constraint Tracker    | UI for task list and status updates |
+| **Sprint 2** | Lookahead + Make-Ready Mapper | Visual readiness matrix per task    |
+| **Sprint 3** | Weekly Commitment Board       | Drag-and-drop task commitment       |
+| **Sprint 4** | Metrics Dashboard             | PPC + variance graphs               |
+| **Sprint 5** | Refactor, bugfix, polish      | UX improvements, mobile tweaks      |
+
+---
+
+## 🔁 5. **Realtime Collaboration (Later Phase)**
+
+Introduce **WebSocket (Socket.IO)** to:
+
+* Sync task status across devices in real time
+* Notify users when constraints change or readiness reaches 100%
+
+---
+
+## 🧪 6. **Testing & Deployment**
+
+| Step       | Tool                                                          |
+| ---------- | ------------------------------------------------------------- |
+| Unit Tests | Jest for backend, React Testing Library for frontend          |
+| E2E Tests  | Playwright or Cypress                                         |
+| Deployment | Replit ‘Deploy’ tab > custom domain                           |
+| Backup     | GitHub repo for version control and CI (later GitHub Actions) |
+
+---
+
+## 📌 Suggested Next Action
+
+Would you like me to generate:
+
+* A **starter folder structure and file layout**, or
+* The **first sprint tasks in GitHub Issue format** for import?
+
+Both can help you move directly into development.
