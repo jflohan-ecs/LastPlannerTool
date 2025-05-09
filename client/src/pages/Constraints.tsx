@@ -118,8 +118,8 @@ export default function Constraints() {
 
   // Filter constraints based on selected filters
   const filteredConstraints = constraints.filter((constraint: Constraint) => {
-    if (constraintTypeFilter && constraint.type !== constraintTypeFilter) return false;
-    if (constraintStatusFilter && constraint.status !== constraintStatusFilter) return false;
+    if (constraintTypeFilter && constraintTypeFilter !== 'all_types' && constraint.type !== constraintTypeFilter) return false;
+    if (constraintStatusFilter && constraintStatusFilter !== 'all_statuses' && constraint.status !== constraintStatusFilter) return false;
     return true;
   });
 
@@ -261,7 +261,7 @@ export default function Constraints() {
                   <SelectValue placeholder="Filter by type" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Types</SelectItem>
+                  <SelectItem value="all_types">All Types</SelectItem>
                   {processTypes.map((type: any) => (
                     <SelectItem key={type.id} value={type.name.toLowerCase()}>{type.name}</SelectItem>
                   ))}
@@ -276,7 +276,7 @@ export default function Constraints() {
                   <SelectValue placeholder="Filter by status" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Statuses</SelectItem>
+                  <SelectItem value="all_statuses">All Statuses</SelectItem>
                   <SelectItem value="blocked">Blocked</SelectItem>
                   <SelectItem value="in_progress">In Progress</SelectItem>
                   <SelectItem value="resolved">Resolved</SelectItem>
@@ -366,7 +366,7 @@ export default function Constraints() {
             <div className="grid gap-4 py-4">
               <div className="grid gap-2">
                 <Label htmlFor="taskId">Related Task</Label>
-                <Select name="taskId" defaultValue="">
+                <Select name="taskId" defaultValue="0">
                   <SelectTrigger>
                     <SelectValue placeholder="Select a task" />
                   </SelectTrigger>
