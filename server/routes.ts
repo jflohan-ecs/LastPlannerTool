@@ -1,0 +1,555 @@
+import express, { type Express, Request, Response } from "express";
+import { createServer, type Server } from "http";
+import { WebSocketServer } from "ws";
+import { storage } from "./storage";
+import { z } from "zod";
+import WebSocket from "ws";
+import {
+  insertUserSchema,
+  insertProjectSchema,
+  insertPhaseSchema,
+  insertTaskSchema,
+  insertTaskDependencySchema,
+  insertMakeReadyWorkflowSchema,
+  insertMakeReadyChecklistSchema,
+  insertConstraintSchema,
+  insertCommitmentSchema,
+  insertVarianceLogSchema,
+  insertTradeSchema
+} from "@shared/schema";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  const apiRouter = express.Router();
+  
+  // Auth routes
+  apiRouter.post("/auth/login", async (req: Request, res: Response) => {
+    try {
+      const { username, password } = req.body;
+      
+      if (!username || !password) {
+        return res.status(400).json({ message: "Username and password are required" });
+      }
+      
+      const user = await storage.getUserByUsername(username);
+      
+      if (!user || user.password !== password) { // In real app, this would be hashed
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+      
+      // In a real app, we would generate and return a JWT token
+      // For simplicity, we're just returning the user object (without password)
+      const { password: _, ...userWithoutPassword } = user;
+      
+      return res.status(200).json({
+        user: userWithoutPassword,
+        message: "Login successful"
+      });
+    } catch (error) {
+      console.error("Login error:", error);
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  });
+  
+  // User routes
+  apiRouter.post("/users", async (req: Request, res: Response) => {
+    try {
+      const userInput = insertUserSchema.parse(req.body);
+      const user = await storage.createUser(userInput);
+      const { password: _, ...userWithoutPassword } = user;
+      return res.status(201).json(userWithoutPassword);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.format() });
+      }
+      return res.status(500).json({ message: "Failed to create user" });
+    }
+  });
+  
+  // Project routes
+  apiRouter.get("/projects", async (_req: Request, res: Response) => {
+    try {
+      const projects = await storage.getProjects();
+      return res.status(200).json(projects);
+    } catch (error) {
+      return res.status(500).json({ message: "Failed to fetch projects" });
+    }
+  });
+  
+  apiRouter.get("/projects/:id", async (req: Request, res: Response) => {
+    try {
+      const projectId = parseInt(req.params.id);
+      const project = await storage.getProject(projectId);
+      
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      
+      return res.status(200).json(project);
+    } catch (error) {
+      return res.status(500).json({ message: "Failed to fetch project" });
+    }
+  });
+  
+  apiRouter.post("/projects", async (req: Request, res: Response) => {
+    try {
+      const projectInput = insertProjectSchema.parse(req.body);
+      const project = await storage.createProject(projectInput);
+      return res.status(201).json(project);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.format() });
+      }
+      return res.status(500).json({ message: "Failed to create project" });
+    }
+  });
+  
+  apiRouter.put("/projects/:id", async (req: Request, res: Response) => {
+    try {
+      const projectId = parseInt(req.params.id);
+      const projectInput = insertProjectSchema.partial().parse(req.body);
+      const updatedProject = await storage.updateProject(projectId, projectInput);
+      
+      if (!updatedProject) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      
+      return res.status(200).json(updatedProject);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.format() });
+      }
+      return res.status(500).json({ message: "Failed to update project" });
+    }
+  });
+  
+  apiRouter.delete("/projects/:id", async (req: Request, res: Response) => {
+    try {
+      const projectId = parseInt(req.params.id);
+      const deleted = await storage.deleteProject(projectId);
+      
+      if (!deleted) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      
+      return res.status(204).end();
+    } catch (error) {
+      return res.status(500).json({ message: "Failed to delete project" });
+    }
+  });
+  
+  // Phase routes
+  apiRouter.get("/projects/:projectId/phases", async (req: Request, res: Response) => {
+    try {
+      const projectId = parseInt(req.params.projectId);
+      const phases = await storage.getPhasesByProject(projectId);
+      return res.status(200).json(phases);
+    } catch (error) {
+      return res.status(500).json({ message: "Failed to fetch phases" });
+    }
+  });
+  
+  apiRouter.post("/phases", async (req: Request, res: Response) => {
+    try {
+      const phaseInput = insertPhaseSchema.parse(req.body);
+      const phase = await storage.createPhase(phaseInput);
+      return res.status(201).json(phase);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.format() });
+      }
+      return res.status(500).json({ message: "Failed to create phase" });
+    }
+  });
+  
+  // Trade routes
+  apiRouter.get("/trades", async (_req: Request, res: Response) => {
+    try {
+      const trades = await storage.getTrades();
+      return res.status(200).json(trades);
+    } catch (error) {
+      return res.status(500).json({ message: "Failed to fetch trades" });
+    }
+  });
+  
+  apiRouter.post("/trades", async (req: Request, res: Response) => {
+    try {
+      const tradeInput = insertTradeSchema.parse(req.body);
+      const trade = await storage.createTrade(tradeInput);
+      return res.status(201).json(trade);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.format() });
+      }
+      return res.status(500).json({ message: "Failed to create trade" });
+    }
+  });
+  
+  // Task routes
+  apiRouter.get("/projects/:projectId/tasks", async (req: Request, res: Response) => {
+    try {
+      const projectId = parseInt(req.params.projectId);
+      const tasks = await storage.getTasks(projectId);
+      return res.status(200).json(tasks);
+    } catch (error) {
+      return res.status(500).json({ message: "Failed to fetch tasks" });
+    }
+  });
+  
+  apiRouter.get("/phases/:phaseId/tasks", async (req: Request, res: Response) => {
+    try {
+      const phaseId = parseInt(req.params.phaseId);
+      const tasks = await storage.getTasksByPhase(phaseId);
+      return res.status(200).json(tasks);
+    } catch (error) {
+      return res.status(500).json({ message: "Failed to fetch tasks" });
+    }
+  });
+  
+  apiRouter.get("/tasks/:id", async (req: Request, res: Response) => {
+    try {
+      const taskId = parseInt(req.params.id);
+      const task = await storage.getTask(taskId);
+      
+      if (!task) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+      
+      return res.status(200).json(task);
+    } catch (error) {
+      return res.status(500).json({ message: "Failed to fetch task" });
+    }
+  });
+  
+  apiRouter.post("/tasks", async (req: Request, res: Response) => {
+    try {
+      const taskInput = insertTaskSchema.parse(req.body);
+      const task = await storage.createTask(taskInput);
+      return res.status(201).json(task);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.format() });
+      }
+      return res.status(500).json({ message: "Failed to create task" });
+    }
+  });
+  
+  apiRouter.put("/tasks/:id", async (req: Request, res: Response) => {
+    try {
+      const taskId = parseInt(req.params.id);
+      const taskInput = insertTaskSchema.partial().parse(req.body);
+      const updatedTask = await storage.updateTask(taskId, taskInput);
+      
+      if (!updatedTask) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+      
+      return res.status(200).json(updatedTask);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.format() });
+      }
+      return res.status(500).json({ message: "Failed to update task" });
+    }
+  });
+  
+  apiRouter.delete("/tasks/:id", async (req: Request, res: Response) => {
+    try {
+      const taskId = parseInt(req.params.id);
+      const deleted = await storage.deleteTask(taskId);
+      
+      if (!deleted) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+      
+      return res.status(204).end();
+    } catch (error) {
+      return res.status(500).json({ message: "Failed to delete task" });
+    }
+  });
+  
+  // Task Dependencies routes
+  apiRouter.get("/tasks/:taskId/dependencies", async (req: Request, res: Response) => {
+    try {
+      const taskId = parseInt(req.params.taskId);
+      const dependencies = await storage.getTaskDependencies(taskId);
+      return res.status(200).json(dependencies);
+    } catch (error) {
+      return res.status(500).json({ message: "Failed to fetch task dependencies" });
+    }
+  });
+  
+  apiRouter.post("/task-dependencies", async (req: Request, res: Response) => {
+    try {
+      const dependencyInput = insertTaskDependencySchema.parse(req.body);
+      const dependency = await storage.createTaskDependency(dependencyInput);
+      return res.status(201).json(dependency);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.format() });
+      }
+      return res.status(500).json({ message: "Failed to create task dependency" });
+    }
+  });
+  
+  // Make-Ready Process Types routes
+  apiRouter.get("/make-ready-process-types", async (_req: Request, res: Response) => {
+    try {
+      const processTypes = await storage.getMakeReadyProcessTypes();
+      return res.status(200).json(processTypes);
+    } catch (error) {
+      return res.status(500).json({ message: "Failed to fetch make-ready process types" });
+    }
+  });
+  
+  // Make-Ready Workflows routes
+  apiRouter.get("/tasks/:taskId/make-ready-workflows", async (req: Request, res: Response) => {
+    try {
+      const taskId = parseInt(req.params.taskId);
+      const workflows = await storage.getMakeReadyWorkflowsByTask(taskId);
+      return res.status(200).json(workflows);
+    } catch (error) {
+      return res.status(500).json({ message: "Failed to fetch make-ready workflows" });
+    }
+  });
+  
+  apiRouter.post("/make-ready-workflows", async (req: Request, res: Response) => {
+    try {
+      const workflowInput = insertMakeReadyWorkflowSchema.parse(req.body);
+      const workflow = await storage.createMakeReadyWorkflow(workflowInput);
+      return res.status(201).json(workflow);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.format() });
+      }
+      return res.status(500).json({ message: "Failed to create make-ready workflow" });
+    }
+  });
+  
+  apiRouter.put("/make-ready-workflows/:id", async (req: Request, res: Response) => {
+    try {
+      const workflowId = parseInt(req.params.id);
+      const workflowInput = insertMakeReadyWorkflowSchema.partial().parse(req.body);
+      const updatedWorkflow = await storage.updateMakeReadyWorkflow(workflowId, workflowInput);
+      
+      if (!updatedWorkflow) {
+        return res.status(404).json({ message: "Make-ready workflow not found" });
+      }
+      
+      return res.status(200).json(updatedWorkflow);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.format() });
+      }
+      return res.status(500).json({ message: "Failed to update make-ready workflow" });
+    }
+  });
+  
+  // Make-Ready Checklist routes
+  apiRouter.get("/tasks/:taskId/make-ready-checklist", async (req: Request, res: Response) => {
+    try {
+      const taskId = parseInt(req.params.taskId);
+      const checklist = await storage.getMakeReadyChecklistByTask(taskId);
+      return res.status(200).json(checklist);
+    } catch (error) {
+      return res.status(500).json({ message: "Failed to fetch make-ready checklist" });
+    }
+  });
+  
+  apiRouter.post("/make-ready-checklist", async (req: Request, res: Response) => {
+    try {
+      const checklistInput = insertMakeReadyChecklistSchema.parse(req.body);
+      const checklist = await storage.createMakeReadyChecklist(checklistInput);
+      return res.status(201).json(checklist);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.format() });
+      }
+      return res.status(500).json({ message: "Failed to create make-ready checklist item" });
+    }
+  });
+  
+  apiRouter.put("/make-ready-checklist/:id", async (req: Request, res: Response) => {
+    try {
+      const checklistId = parseInt(req.params.id);
+      const checklistInput = insertMakeReadyChecklistSchema.partial().parse(req.body);
+      const updatedChecklist = await storage.updateMakeReadyChecklist(checklistId, checklistInput);
+      
+      if (!updatedChecklist) {
+        return res.status(404).json({ message: "Make-ready checklist item not found" });
+      }
+      
+      return res.status(200).json(updatedChecklist);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.format() });
+      }
+      return res.status(500).json({ message: "Failed to update make-ready checklist item" });
+    }
+  });
+  
+  // Constraints routes
+  apiRouter.get("/projects/:projectId/constraints", async (req: Request, res: Response) => {
+    try {
+      const projectId = parseInt(req.params.projectId);
+      const constraints = await storage.getConstraintsByProject(projectId);
+      return res.status(200).json(constraints);
+    } catch (error) {
+      return res.status(500).json({ message: "Failed to fetch constraints" });
+    }
+  });
+  
+  apiRouter.get("/tasks/:taskId/constraints", async (req: Request, res: Response) => {
+    try {
+      const taskId = parseInt(req.params.taskId);
+      const constraints = await storage.getConstraintsByTask(taskId);
+      return res.status(200).json(constraints);
+    } catch (error) {
+      return res.status(500).json({ message: "Failed to fetch constraints" });
+    }
+  });
+  
+  apiRouter.post("/constraints", async (req: Request, res: Response) => {
+    try {
+      const constraintInput = insertConstraintSchema.parse(req.body);
+      const constraint = await storage.createConstraint(constraintInput);
+      return res.status(201).json(constraint);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.format() });
+      }
+      return res.status(500).json({ message: "Failed to create constraint" });
+    }
+  });
+  
+  apiRouter.put("/constraints/:id", async (req: Request, res: Response) => {
+    try {
+      const constraintId = parseInt(req.params.id);
+      const constraintInput = insertConstraintSchema.partial().parse(req.body);
+      const updatedConstraint = await storage.updateConstraint(constraintId, constraintInput);
+      
+      if (!updatedConstraint) {
+        return res.status(404).json({ message: "Constraint not found" });
+      }
+      
+      return res.status(200).json(updatedConstraint);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.format() });
+      }
+      return res.status(500).json({ message: "Failed to update constraint" });
+    }
+  });
+  
+  // Commitments routes
+  apiRouter.get("/projects/:projectId/commitments", async (req: Request, res: Response) => {
+    try {
+      const projectId = parseInt(req.params.projectId);
+      const { startDate, endDate } = req.query;
+      
+      if (startDate && endDate) {
+        const commitments = await storage.getCommitmentsByDateRange(
+          projectId, 
+          new Date(startDate as string), 
+          new Date(endDate as string)
+        );
+        return res.status(200).json(commitments);
+      } else {
+        const commitments = await storage.getCommitmentsByProject(projectId);
+        return res.status(200).json(commitments);
+      }
+    } catch (error) {
+      return res.status(500).json({ message: "Failed to fetch commitments" });
+    }
+  });
+  
+  apiRouter.post("/commitments", async (req: Request, res: Response) => {
+    try {
+      const commitmentInput = insertCommitmentSchema.parse(req.body);
+      const commitment = await storage.createCommitment(commitmentInput);
+      return res.status(201).json(commitment);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.format() });
+      }
+      return res.status(500).json({ message: "Failed to create commitment" });
+    }
+  });
+  
+  apiRouter.put("/commitments/:id", async (req: Request, res: Response) => {
+    try {
+      const commitmentId = parseInt(req.params.id);
+      const commitmentInput = insertCommitmentSchema.partial().parse(req.body);
+      const updatedCommitment = await storage.updateCommitment(commitmentId, commitmentInput);
+      
+      if (!updatedCommitment) {
+        return res.status(404).json({ message: "Commitment not found" });
+      }
+      
+      return res.status(200).json(updatedCommitment);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.format() });
+      }
+      return res.status(500).json({ message: "Failed to update commitment" });
+    }
+  });
+  
+  // Variance Logs routes
+  apiRouter.get("/tasks/:taskId/variance-logs", async (req: Request, res: Response) => {
+    try {
+      const taskId = parseInt(req.params.taskId);
+      const logs = await storage.getVarianceLogsByTask(taskId);
+      return res.status(200).json(logs);
+    } catch (error) {
+      return res.status(500).json({ message: "Failed to fetch variance logs" });
+    }
+  });
+  
+  apiRouter.post("/variance-logs", async (req: Request, res: Response) => {
+    try {
+      const logInput = insertVarianceLogSchema.parse(req.body);
+      const log = await storage.createVarianceLog(logInput);
+      return res.status(201).json(log);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.format() });
+      }
+      return res.status(500).json({ message: "Failed to create variance log" });
+    }
+  });
+  
+  // Set up the API router
+  app.use("/api", apiRouter);
+  
+  // Set up HTTP server
+  const httpServer = createServer(app);
+  
+  // Set up WebSocket server
+  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+  
+  wss.on('connection', (ws) => {
+    console.log('WebSocket client connected');
+    
+    ws.on('message', (message) => {
+      try {
+        const data = JSON.parse(message.toString());
+        console.log('Received message:', data);
+        
+        // Broadcast to all clients
+        wss.clients.forEach((client) => {
+          if (client !== ws && client.readyState === WebSocket.OPEN) {
+            client.send(JSON.stringify(data));
+          }
+        });
+      } catch (error) {
+        console.error('Error processing WebSocket message:', error);
+      }
+    });
+    
+    ws.on('close', () => {
+      console.log('WebSocket client disconnected');
+    });
+  });
+  
+  return httpServer;
+}

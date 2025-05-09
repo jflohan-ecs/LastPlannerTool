@@ -1,0 +1,94 @@
+import { Switch, Route } from "wouter";
+import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { ThemeProvider } from "./contexts/ThemeProvider";
+import NotFound from "@/pages/not-found";
+import Dashboard from "@/pages/Dashboard";
+import Projects from "@/pages/Projects";
+import MakeReady from "@/pages/MakeReady";
+import Constraints from "@/pages/Constraints";
+import Commitments from "@/pages/Commitments";
+import Login from "@/pages/Login";
+import AppLayout from "@/components/layout/AppLayout";
+import { useState, useEffect } from "react";
+
+// Simplified App with direct state management for debugging
+function App() {
+  const [user, setUser] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Check for stored user on app load
+  useEffect(() => {
+    const storedUser = localStorage.getItem('lastplanner_user');
+    if (storedUser) {
+      try {
+        setUser(JSON.parse(storedUser));
+      } catch (error) {
+        console.error('Failed to parse stored user:', error);
+        localStorage.removeItem('lastplanner_user');
+      }
+    }
+    setIsLoading(false);
+  }, []);
+
+  // Simple login handler for debugging
+  const handleLogin = (username: string, password: string) => {
+    // Hardcoded admin credentials for demo
+    if (username === 'admin' && password === 'admin123') {
+      const userData = {
+        id: 1,
+        username: 'admin',
+        fullName: 'Admin User',
+        email: 'admin@lastplanner.com',
+        role: 'admin'
+      };
+      setUser(userData);
+      localStorage.setItem('lastplanner_user', JSON.stringify(userData));
+      return Promise.resolve(userData);
+    }
+    return Promise.reject(new Error('Invalid credentials'));
+  };
+
+  // Simple logout handler
+  const handleLogout = () => {
+    setUser(null);
+    localStorage.removeItem('lastplanner_user');
+  };
+
+  // Simplified auth context for debugging
+  const authValue = {
+    user,
+    loading: isLoading,
+    login: handleLogin,
+    logout: handleLogout
+  };
+
+  // Show loading state
+  if (isLoading) {
+    return <div className="flex min-h-screen items-center justify-center">Loading...</div>;
+  }
+
+  return (
+    <ThemeProvider defaultTheme="light" storageKey="lastplanner-theme">
+      <TooltipProvider>
+        <Toaster />
+        {!user ? (
+          <Login onLogin={handleLogin} />
+        ) : (
+          <AppLayout user={user} onLogout={handleLogout}>
+            <Switch>
+              <Route path="/" component={Dashboard} />
+              <Route path="/projects" component={Projects} />
+              <Route path="/makeready" component={MakeReady} />
+              <Route path="/constraints" component={Constraints} />
+              <Route path="/commitments" component={Commitments} />
+              <Route component={NotFound} />
+            </Switch>
+          </AppLayout>
+        )}
+      </TooltipProvider>
+    </ThemeProvider>
+  );
+}
+
+export default App;
