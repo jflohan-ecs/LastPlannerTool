@@ -8,8 +8,24 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { PriorityIndicator } from "@/components/ui/priority-indicator";
-import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
-import { SortableContext, arrayMove, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
+import { 
+  DndContext, 
+  closestCenter, 
+  KeyboardSensor, 
+  PointerSensor, 
+  useSensor, 
+  useSensors, 
+  DragEndEvent,
+  DragStartEvent,
+  DragOverEvent
+} from "@dnd-kit/core";
+import { 
+  SortableContext, 
+  arrayMove, 
+  verticalListSortingStrategy, 
+  useSortable,
+  defaultAnimateLayoutChanges
+} from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
 interface Task {
@@ -26,9 +42,10 @@ interface Task {
 
 interface SortableTaskItemProps {
   task: Task;
+  isActive?: boolean;
 }
 
-function SortableTaskItem({ task }: SortableTaskItemProps) {
+function SortableTaskItem({ task, isActive = false }: SortableTaskItemProps) {
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: task.id });
   
   const style = {
@@ -41,16 +58,26 @@ function SortableTaskItem({ task }: SortableTaskItemProps) {
       ref={setNodeRef} 
       style={style} 
       {...attributes} 
-      {...listeners}
-      className="cursor-grab active:cursor-grabbing"
+      className="relative mb-2"
     >
-      <Card className="mb-2 hover:shadow-md transition-shadow border-l-4 border-l-primary">
+      <Card className={`
+        transition-all duration-200 border-l-4 border-l-primary
+        hover:shadow-md
+        ${transform ? 'shadow-lg ring-2 ring-primary/20 z-10' : ''}
+        ${isActive ? 'shadow-xl scale-[1.02] bg-slate-50' : ''}
+      `}>
         <CardContent className="py-4">
           <div className="flex justify-between items-start">
             <div className="flex-1">
               <div className="flex items-center mb-2">
-                <div className="flex items-center mr-2">
-                  <span className="material-icons text-gray-500 mr-1">drag_indicator</span>
+                <div 
+                  className={`
+                    flex items-center mr-2 p-1 rounded transition-colors
+                    ${isActive ? 'bg-slate-200 cursor-grabbing' : 'hover:bg-slate-100 cursor-grab active:cursor-grabbing'}
+                  `} 
+                  {...listeners}
+                >
+                  <span className="material-icons text-gray-500">drag_indicator</span>
                 </div>
                 <h3 className="font-semibold text-base">{task.name}</h3>
               </div>
@@ -86,6 +113,7 @@ interface SortableTasksProps {
 
 export function SortableTasks({ projectId }: SortableTasksProps) {
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [activeId, setActiveId] = useState<number | null>(null);
   const { toast } = useToast();
   
   const sensors = useSensors(
@@ -130,9 +158,22 @@ export function SortableTasks({ projectId }: SortableTasksProps) {
       });
     }
   });
+  
+  // Handle drag start
+  const handleDragStart = (event: DragStartEvent) => {
+    const { active } = event;
+    setActiveId(active.id as number);
+  };
+  
+  // Handle drag over
+  const handleDragOver = (event: DragOverEvent) => {
+    // You can add additional effects or state changes during drag
+  };
 
+  // Handle drag end
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
+    setActiveId(null);
     
     if (over && active.id !== over.id) {
       setTasks((items) => {
@@ -165,7 +206,12 @@ export function SortableTasks({ projectId }: SortableTasksProps) {
     return (
       <div className="text-center py-8">
         <p className="text-gray-500 mb-4">No tasks found for this project.</p>
-        <Button>Create New Task</Button>
+        <Link to={`/projects/${projectId}/tasks/new`}>
+          <Button className="animate-pulse">
+            <span className="material-icons mr-2">add_circle</span>
+            Create New Task
+          </Button>
+        </Link>
       </div>
     );
   }
@@ -191,14 +237,21 @@ export function SortableTasks({ projectId }: SortableTasksProps) {
           <DndContext 
             sensors={sensors}
             collisionDetection={closestCenter}
+            onDragStart={handleDragStart}
+            onDragOver={handleDragOver}
             onDragEnd={handleDragEnd}
+            modifiers={[]}
           >
             <SortableContext 
               items={tasks.map(task => task.id)}
               strategy={verticalListSortingStrategy}
             >
               {tasks.map((task) => (
-                <SortableTaskItem key={task.id} task={task} />
+                <SortableTaskItem 
+                  key={task.id} 
+                  task={task} 
+                  isActive={activeId === task.id}
+                />
               ))}
             </SortableContext>
           </DndContext>
