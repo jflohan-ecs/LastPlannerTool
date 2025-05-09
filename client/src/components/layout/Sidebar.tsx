@@ -120,7 +120,7 @@ export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onL
         className={`
           bg-slate-800 text-white w-full max-w-[280px] md:w-72 fixed md:static h-full z-30
           transition-transform duration-300 ease-in-out overflow-y-auto
-          ${isOpen ? 'translate-x-0 shadow-lg' : '-translate-x-full md:translate-x-0'}
+          translate-x-0 shadow-lg
         `}
       >
         <div className="sticky top-0 bg-slate-800 z-10 px-6 py-4 flex items-center justify-between md:justify-center border-b border-slate-700">
@@ -147,7 +147,7 @@ export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onL
               <li key={item.path}>
                 <Link 
                   href={item.path} 
-                  onClick={() => window.innerWidth < 768 && toggleSidebar()}
+                  onClick={() => toggleSidebar()}
                   className={`
                     flex items-center space-x-3 p-3 rounded-md transition-colors
                     active:bg-slate-600 touch-manipulation
@@ -173,7 +173,7 @@ export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onL
                   <li key={item.path}>
                     <Link 
                       href={item.path} 
-                      onClick={() => window.innerWidth < 768 && toggleSidebar()}
+                      onClick={() => toggleSidebar()}
                       className={`
                         flex items-center space-x-3 p-3 rounded-md transition-colors
                         active:bg-slate-600 touch-manipulation
