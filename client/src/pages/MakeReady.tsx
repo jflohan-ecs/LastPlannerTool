@@ -4,6 +4,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import ProcessFlowDiagram from "@/components/dashboard/ProcessFlowDiagram";
 import { ProcessElement } from "@/components/dashboard/MakeReadyOverview";
 import { Button } from "@/components/ui/button";
+import { AITooltip } from "@/components/ui/ai-tooltip";
+import { AITooltipPro } from "@/components/ui/ai-tooltip-pro";
 
 export default function MakeReady() {
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
@@ -40,9 +42,27 @@ export default function MakeReady() {
   return (
     <>
       <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-2">
+          <div>
+            <h1 className="text-2xl font-bold">Make-Ready Process Mapper</h1>
+            <p className="text-gray-600">Define and track readiness criteria for each task</p>
+          </div>
+          <AITooltipPro 
+            contextData={{
+              context: "Make-ready process mapping for construction tasks",
+              pageType: "make-ready",
+              userAction: "viewing make-ready dashboard"
+            }}
+            iconOnly={true}
+          />
+        </div>
         <div>
-          <h1 className="text-2xl font-bold">Make-Ready Process Mapper</h1>
-          <p className="text-gray-600">Define and track readiness criteria for each task</p>
+          <AITooltip 
+            contextKey="make-ready-process"
+            triggerText="How to use this page"
+          >
+            This page helps you define clear prerequisites for each task and track their status. Select a task to map out its make-ready requirements.
+          </AITooltip>
         </div>
       </div>
       
@@ -92,8 +112,17 @@ export default function MakeReady() {
                 </TabsList>
                 
                 <TabsContent value="visual">
-                  <div className="mb-4">
+                  <div className="mb-4 relative">
                     <ProcessFlowDiagram processes={processes} />
+                    <div className="absolute top-0 right-0">
+                      <AITooltip
+                        contextKey="make-ready-visual-workflow"
+                        triggerText="Tips"
+                        iconOnly={true}
+                      >
+                        This diagram shows the make-ready workflow for your task. Green indicates ready, yellow is at-risk, and red means not ready.
+                      </AITooltip>
+                    </div>
                   </div>
                   
                   <div className="flex justify-end">
@@ -109,6 +138,16 @@ export default function MakeReady() {
                 </TabsContent>
                 
                 <TabsContent value="matrix">
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="text-sm font-medium">Task Readiness Matrix</h3>
+                    <AITooltip
+                      contextKey="make-ready-matrix"
+                      triggerText="Tips"
+                      iconOnly={true}
+                    >
+                      Fill in requirements for each constraint type and assign them to team members. Update status as items progress from Not Ready to Ready.
+                    </AITooltip>
+                  </div>
                   <div className="border rounded-md">
                     <table className="min-w-full divide-y divide-gray-200">
                       <thead className="bg-gray-50">

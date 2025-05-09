@@ -19,6 +19,9 @@ import {
   ChartTitle,
   ChartValueText,
 } from "@/components/ui/chart";
+import { AITooltip } from "@/components/ui/ai-tooltip";
+import { AITooltipPro } from "@/components/ui/ai-tooltip-pro";
+import { type AIContextData } from "@/lib/aiService";
 
 interface Constraint {
   id: number;
@@ -150,14 +153,32 @@ export default function Constraints() {
   return (
     <>
       <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold">Constraint Tracker</h1>
-          <p className="text-gray-600">Identify and manage constraints to ensure project flow</p>
+        <div className="flex items-center gap-2">
+          <div>
+            <h1 className="text-2xl font-bold">Constraint Tracker</h1>
+            <p className="text-gray-600">Identify and manage constraints to ensure project flow</p>
+          </div>
+          <AITooltipPro 
+            contextData={{
+              context: "Viewing constraints list and analytics",
+              pageType: "constraints",
+              userAction: "viewing constraints dashboard"
+            }}
+            iconOnly={true}
+          />
         </div>
-        <Button onClick={() => setIsCreateDialogOpen(true)}>
-          <span className="material-icons mr-2 text-sm">add</span>
-          Add Constraint
-        </Button>
+        <div className="flex items-center gap-2">
+          <AITooltip 
+            contextKey="constraint-management"
+            triggerText="AI Help"
+          >
+            Get suggestions based on your constraint tracking activities
+          </AITooltip>
+          <Button onClick={() => setIsCreateDialogOpen(true)}>
+            <span className="material-icons mr-2 text-sm">add</span>
+            Add Constraint
+          </Button>
+        </div>
       </div>
 
       {/* Summary Cards */}
@@ -409,12 +430,32 @@ export default function Constraints() {
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Add New Constraint</DialogTitle>
+            <div className="flex items-center justify-between">
+              <DialogTitle>Add New Constraint</DialogTitle>
+              <AITooltipPro 
+                contextData={{
+                  context: "Creating a new constraint",
+                  pageType: "constraints",
+                  userAction: "adding a new constraint"
+                }}
+                iconOnly={true}
+                position="left"
+              />
+            </div>
           </DialogHeader>
           <form onSubmit={handleSubmit}>
             <div className="grid gap-4 py-4">
               <div className="grid gap-2">
-                <Label htmlFor="taskId">Related Task</Label>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="taskId">Related Task</Label>
+                  <AITooltip
+                    contextKey="task-association"
+                    triggerText="Tips"
+                    iconOnly={true}
+                  >
+                    Assign to the specific task that is blocked by this constraint
+                  </AITooltip>
+                </div>
                 <Select name="taskId" defaultValue="0">
                   <SelectTrigger>
                     <SelectValue placeholder="Select a task" />
@@ -428,7 +469,16 @@ export default function Constraints() {
               </div>
               
               <div className="grid gap-2">
-                <Label htmlFor="description">Description</Label>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="description">Description</Label>
+                  <AITooltip
+                    contextKey="constraint-description"
+                    triggerText="Tips"
+                    iconOnly={true}
+                  >
+                    Be specific about what is blocking the task and what needs to be done
+                  </AITooltip>
+                </div>
                 <Textarea
                   id="description"
                   name="description"
@@ -440,7 +490,16 @@ export default function Constraints() {
               
               <div className="grid grid-cols-2 gap-4">
                 <div className="grid gap-2">
-                  <Label htmlFor="type">Constraint Type</Label>
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="type">Constraint Type</Label>
+                    <AITooltip
+                      contextKey="constraint-type"
+                      triggerText="Tips"
+                      iconOnly={true}
+                    >
+                      Categorize the constraint to track patterns over time
+                    </AITooltip>
+                  </div>
                   <Select name="type" defaultValue="material">
                     <SelectTrigger>
                       <SelectValue />
@@ -470,7 +529,16 @@ export default function Constraints() {
               
               <div className="grid grid-cols-2 gap-4">
                 <div className="grid gap-2">
-                  <Label htmlFor="assignedTo">Assigned To</Label>
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="assignedTo">Assigned To</Label>
+                    <AITooltip
+                      contextKey="constraint-assignment"
+                      triggerText="Tips"
+                      iconOnly={true}
+                    >
+                      Assign to someone who can actually remove this constraint
+                    </AITooltip>
+                  </div>
                   <Input
                     id="assignedTo"
                     name="assignedTo"
@@ -480,7 +548,16 @@ export default function Constraints() {
                 </div>
                 
                 <div className="grid gap-2">
-                  <Label htmlFor="dueDate">Due Date</Label>
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="dueDate">Due Date</Label>
+                    <AITooltip
+                      contextKey="constraint-due-date"
+                      triggerText="Tips"
+                      iconOnly={true}
+                    >
+                      Set a date before the associated task needs to start
+                    </AITooltip>
+                  </div>
                   <Input
                     id="dueDate"
                     name="dueDate"

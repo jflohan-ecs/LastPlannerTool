@@ -5,6 +5,116 @@ import { storage } from "./storage";
 import { z } from "zod";
 import WebSocket from "ws";
 import { predictConstraints, analyzeRisks } from "./services/openai";
+
+// Helper function to provide fallback AI suggestions
+function getFallbackSuggestions(pageType: string): any[] {
+  const fallbackMap: Record<string, any[]> = {
+    "task-prioritization": [
+      {
+        suggestion: "Prioritize tasks with dependencies first",
+        explanation: "Tasks that block other work should be completed earlier to prevent workflow disruptions",
+        priority: "high"
+      },
+      {
+        suggestion: "Consider resource constraints when scheduling",
+        explanation: "Ensure trades and crews are not overallocated across concurrent tasks",
+        priority: "medium"
+      },
+      {
+        suggestion: "Flag high-risk tasks for special attention",
+        explanation: "Tasks with uncertain outcomes need more monitoring and contingency planning",
+        priority: "high"
+      }
+    ],
+    "make-ready": [
+      {
+        suggestion: "Verify all constraints are resolved before marking ready",
+        explanation: "Tasks with unresolved constraints often lead to workflow disruptions",
+        priority: "high"
+      },
+      {
+        suggestion: "Check for interdependencies with other teams",
+        explanation: "Coordination issues are a common cause of delays in construction",
+        priority: "medium"
+      },
+      {
+        suggestion: "Document readiness decisions and assumptions",
+        explanation: "This provides accountability and helps with future learning",
+        priority: "low"
+      }
+    ],
+    "constraints": [
+      {
+        suggestion: "Assign clear ownership for each constraint",
+        explanation: "Accountability ensures constraints get resolved in a timely manner",
+        priority: "high"
+      },
+      {
+        suggestion: "Set target resolution dates ahead of task start",
+        explanation: "This creates buffer time for unexpected issues",
+        priority: "medium"
+      },
+      {
+        suggestion: "Group similar constraints for efficient resolution",
+        explanation: "Batching similar issues can help resolve them more efficiently",
+        priority: "low"
+      }
+    ],
+    "commitments": [
+      {
+        suggestion: "Make commitments only when prerequisites are ready",
+        explanation: "Reliable commitments require confirmed prerequisites",
+        priority: "high"
+      },
+      {
+        suggestion: "Include buffer time for unexpected issues",
+        explanation: "Some buffer helps maintain reliability despite minor disruptions",
+        priority: "medium"
+      },
+      {
+        suggestion: "Update commitment status as soon as issues arise",
+        explanation: "Early communication of problems allows for timely adjustments",
+        priority: "high"
+      }
+    ],
+    "risk-analysis": [
+      {
+        suggestion: "Focus first on high-probability, high-impact risks",
+        explanation: "Address the most critical threats to project success first",
+        priority: "high"
+      },
+      {
+        suggestion: "Create contingency plans for critical path activities",
+        explanation: "Delays in critical path directly impact project completion",
+        priority: "high"
+      },
+      {
+        suggestion: "Review historical data for similar projects",
+        explanation: "Past projects often reveal patterns of recurring risks",
+        priority: "medium"
+      }
+    ],
+    "default": [
+      {
+        suggestion: "Break down complex tasks into manageable parts",
+        explanation: "Smaller tasks are easier to estimate, execute and track",
+        priority: "medium"
+      },
+      {
+        suggestion: "Document decisions and assumptions",
+        explanation: "This helps with future learning and accountability",
+        priority: "low"
+      },
+      {
+        suggestion: "Communicate changes to all stakeholders",
+        explanation: "Keeping everyone informed prevents coordination issues",
+        priority: "medium"
+      }
+    ]
+  };
+
+  return fallbackMap[pageType] || fallbackMap["default"];
+}
 import {
   insertUserSchema,
   insertProjectSchema,
