@@ -112,23 +112,27 @@ export async function analyzeProjectRisks(projectId: number): Promise<{
 export async function getAISuggestions(contextData: AIContextData): Promise<AISuggestion[]> {
   try {
     // Use server-side endpoint for AI suggestions
-    const response = await fetch(`/api/ai/suggestions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(contextData),
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch AI suggestions');
+    try {
+      const response = await fetch(`/api/ai/suggestions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(contextData),
+      });
+  
+      if (!response.ok) {
+        throw new Error('Failed to fetch AI suggestions');
+      }
+  
+      const data = await response.json();
+      return data.suggestions || [];
+    } catch (error) {
+      console.warn('Error fetching AI suggestions, using fallbacks:', error);
+      return getFallbackSuggestions(contextData.pageType);
     }
-
-    const data = await response.json();
-    return data.suggestions || [];
-    
   } catch (error) {
-    console.error("Error getting AI suggestions:", error);
+    console.error("Error in AI suggestions flow:", error);
     return getFallbackSuggestions(contextData.pageType);
   }
 }
