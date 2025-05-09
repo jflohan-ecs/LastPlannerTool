@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -6,6 +6,8 @@ import { queryClient } from "@/lib/queryClient";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { PriorityIndicator } from "@/components/ui/priority-indicator";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -95,19 +97,25 @@ export function SortableTasks({ projectId }: SortableTasksProps) {
     useSensor(KeyboardSensor)
   );
 
-  const { isLoading } = useQuery({
+  const { isLoading, data } = useQuery<Task[]>({
     queryKey: ['/api/projects', projectId, 'tasks'],
-    onSuccess: (data) => {
-      setTasks(data);
-    },
   });
+  
+  // Update tasks when data is loaded
+  useEffect(() => {
+    if (data) {
+      setTasks(data);
+    }
+  }, [data]);
 
   const updateTaskOrderMutation = useMutation({
     mutationFn: async (orderedTasks: { id: number, priority: number }[]) => {
-      return apiRequest('POST', `/api/projects/${projectId}/reorder-tasks`, { tasks: orderedTasks });
+      return apiRequest<Task[]>('POST', `/api/projects/${projectId}/reorder-tasks`, { tasks: orderedTasks });
     },
     onSuccess: (data) => {
-      setTasks(data);
+      if (data) {
+        setTasks(data);
+      }
       queryClient.invalidateQueries({ queryKey: ['/api/projects', projectId, 'tasks'] });
       toast({
         title: 'Tasks reordered',
