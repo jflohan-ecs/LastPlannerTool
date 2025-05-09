@@ -1,4 +1,6 @@
 import { Link, useLocation } from "wouter";
+import { useRef, useEffect } from "react";
+import { useGesture } from "@use-gesture/react";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -9,6 +11,7 @@ interface SidebarProps {
 
 export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onLogout }: SidebarProps) {
   const [location] = useLocation();
+  const sidebarRef = useRef<HTMLDivElement>(null);
 
   // Main navigation items
   const navigationItems = [
@@ -39,6 +42,75 @@ export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onL
     },
   ];
 
+  // Close sidebar when clicking outside on mobile
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        isOpen && 
+        sidebarRef.current && 
+        !sidebarRef.current.contains(event.target as Node) && 
+        window.innerWidth < 768
+      ) {
+        toggleSidebar();
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isOpen, toggleSidebar]);
+  
+  // Setup gesture handlers for swipe to open/close
+  const bind = useGesture({
+    // Swipe right to open sidebar
+    onSwipeRight: ({ event, velocity, direction }) => {
+      if (velocity > 0.3 && !isOpen && window.innerWidth < 768) {
+        event.preventDefault();
+        toggleSidebar();
+      }
+    },
+    // Swipe left to close sidebar
+    onSwipeLeft: ({ event, velocity, direction }) => {
+      if (velocity > 0.3 && isOpen && window.innerWidth < 768) {
+        event.preventDefault();
+        toggleSidebar();
+      }
+    },
+  }, {
+    // Only enable on mobile
+    enabled: window.innerWidth < 768,
+    // Configure threshold and velocity
+    swipe: { 
+      threshold: 10, 
+      velocity: 0.3 
+    }
+  });
+
+  // Apply gesture bindings to document body for sidebar open/close
+  useEffect(() => {
+    const bodyElement = document.body;
+    
+    // Only bind gesture to body when on mobile
+    if (window.innerWidth < 768) {
+      const bindToBody = bind();
+      
+      const originalTouchStart = bindToBody.onTouchStart;
+      const originalTouchMove = bindToBody.onTouchMove;
+      const originalTouchEnd = bindToBody.onTouchEnd;
+      
+      bodyElement.addEventListener('touchstart', originalTouchStart as any);
+      bodyElement.addEventListener('touchmove', originalTouchMove as any);
+      bodyElement.addEventListener('touchend', originalTouchEnd as any);
+      
+      return () => {
+        bodyElement.removeEventListener('touchstart', originalTouchStart as any);
+        bodyElement.removeEventListener('touchmove', originalTouchMove as any);
+        bodyElement.removeEventListener('touchend', originalTouchEnd as any);
+      };
+    }
+  }, [bind]);
+
   return (
     <>
       {/* Overlay for mobile */}
@@ -49,33 +121,42 @@ export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onL
         />
       )}
       
-      <aside className={`
-        bg-slate-800 text-white w-full md:w-72 fixed md:static h-full z-30
-        transition-transform duration-300 ease-in-out 
-        ${isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
-      `}>
-        <div className="p-6 flex items-center justify-between md:justify-center">
+      <aside 
+        ref={sidebarRef}
+        className={`
+          bg-slate-800 text-white w-full max-w-[280px] md:w-72 fixed md:static h-full z-30
+          transition-transform duration-300 ease-in-out overflow-y-auto
+          ${isOpen ? 'translate-x-0 shadow-lg' : '-translate-x-full md:translate-x-0'}
+        `}
+      >
+        <div className="sticky top-0 bg-slate-800 z-10 px-6 py-4 flex items-center justify-between md:justify-center border-b border-slate-700">
           <h1 className="text-2xl font-bold tracking-tight">LastPlanner</h1>
-          <button className="md:hidden text-white" onClick={toggleSidebar}>
+          <button 
+            className="md:hidden text-white p-2 rounded-full hover:bg-slate-700"
+            onClick={toggleSidebar}
+            aria-label="Close menu"
+          >
             <span className="material-icons">close</span>
           </button>
         </div>
         
-        <div className="px-6 py-3">
+        <div className="px-6 py-4">
           <div className="flex items-center space-x-2 bg-slate-700 rounded-md p-3">
             <span className="material-icons">person</span>
             <span className="font-medium">{userName}</span>
           </div>
         </div>
 
-        <nav className="px-6 py-4">
-          <ul className="space-y-3">
+        <nav className="px-6 py-2 pb-20">
+          <ul className="space-y-1">
             {navigationItems.map((item) => (
               <li key={item.path}>
                 <Link 
                   href={item.path} 
+                  onClick={() => window.innerWidth < 768 && toggleSidebar()}
                   className={`
                     flex items-center space-x-3 p-3 rounded-md transition-colors
+                    active:bg-slate-600 touch-manipulation
                     ${location === item.path 
                       ? 'bg-slate-700' 
                       : 'hover:bg-slate-700'
@@ -89,17 +170,19 @@ export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onL
             ))}
             
             {/* AI Features Section */}
-            <li className="pt-5 mt-5 border-t border-slate-700">
-              <div className="px-3 mb-3">
+            <li className="pt-5 mt-3 border-t border-slate-700">
+              <div className="px-3 mb-2">
                 <span className="text-sm uppercase font-semibold text-slate-300">AI Features</span>
               </div>
-              <ul className="space-y-3">
+              <ul className="space-y-1 mt-2">
                 {aiNavigationItems.map((item) => (
                   <li key={item.path}>
                     <Link 
                       href={item.path} 
+                      onClick={() => window.innerWidth < 768 && toggleSidebar()}
                       className={`
                         flex items-center space-x-3 p-3 rounded-md transition-colors
+                        active:bg-slate-600 touch-manipulation
                         ${location === item.path 
                           ? 'bg-slate-700' 
                           : 'hover:bg-slate-700'
@@ -116,10 +199,11 @@ export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onL
             
             {/* Logout button */}
             {onLogout && (
-              <li className="pt-5 mt-5 border-t border-slate-700">
+              <li className="pt-5 mt-3 border-t border-slate-700">
                 <button 
                   onClick={onLogout} 
-                  className="w-full flex items-center space-x-3 p-3 rounded-md hover:bg-slate-700 transition-colors"
+                  className="w-full flex items-center space-x-3 p-3 rounded-md hover:bg-slate-700 
+                    active:bg-slate-600 transition-colors touch-manipulation"
                 >
                   <span className="material-icons">logout</span>
                   <span className="font-medium">Logout</span>
