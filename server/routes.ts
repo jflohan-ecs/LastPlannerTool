@@ -190,7 +190,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const projectId = parseInt(req.params.projectId);
       const tasks = await storage.getTasks(projectId);
-      return res.status(200).json(tasks);
+      // Sort tasks by priority if available
+      return res.status(200).json(tasks.sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0)));
     } catch (error) {
       return res.status(500).json({ message: "Failed to fetch tasks" });
     }
@@ -265,6 +266,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(204).end();
     } catch (error) {
       return res.status(500).json({ message: "Failed to delete task" });
+    }
+  });
+  
+  // Task Priority Reordering
+  apiRouter.post("/projects/:projectId/reorder-tasks", async (req: Request, res: Response) => {
+    try {
+      const projectId = parseInt(req.params.projectId);
+      const { tasks } = req.body;
+      
+      if (!Array.isArray(tasks)) {
+        return res.status(400).json({ message: "Tasks must be an array" });
+      }
+      
+      // Update each task with its new priority
+      const updatePromises = tasks.map((task: { id: number, priority: number }) => 
+        storage.updateTask(task.id, { priority: task.priority })
+      );
+      
+      await Promise.all(updatePromises);
+      
+      // Get the updated tasks
+      const updatedTasks = await storage.getTasks(projectId);
+      return res.status(200).json(updatedTasks.sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0)));
+    } catch (error) {
+      return res.status(500).json({ message: "Failed to reorder tasks" });
     }
   });
   

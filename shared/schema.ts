@@ -72,6 +72,7 @@ export const tasks = pgTable("tasks", {
   actualStart: timestamp("actual_start"),
   actualEnd: timestamp("actual_end"),
   duration: integer("duration").notNull(),
+  priority: integer("priority").default(0),
   status: taskStatusEnum("status").notNull().default("planned"),
   readinessPercentage: integer("readiness_percentage").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow(),
