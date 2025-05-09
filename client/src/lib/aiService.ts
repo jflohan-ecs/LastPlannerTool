@@ -137,6 +137,9 @@ export async function getAISuggestions(contextData: AIContextData): Promise<AISu
   }
 }
 
+// This function is no longer used since we've moved to server-side API
+// Keeping it here for reference in case we need to modify the server-side implementation
+/*
 function generatePrompt(contextData: AIContextData): string {
   return `
   Based on the following context, provide 3 targeted suggestions for construction project management using the Last Planner System.
@@ -162,6 +165,7 @@ function generatePrompt(contextData: AIContextData): string {
   }
   `;
 }
+*/
 
 function getFallbackSuggestions(pageType: string): AISuggestion[] {
   const fallbackMap: Record<string, AISuggestion[]> = {
