@@ -11,6 +11,7 @@ import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import KanbanBoard from "@/components/ui/kanban/KanbanBoard";
 import { KanbanColumn, KanbanTask } from "@/components/dashboard/WeeklyCommitmentBoard";
+import AppLayout from "@/components/layout/AppLayout";
 
 // Types for our data
 interface Task {
@@ -249,8 +250,20 @@ export default function Commitments() {
     setIsCreateDialogOpen(true);
   };
 
+  // Mock user for AppLayout
+  const mockUser = {
+    id: 1,
+    username: "johndoe",
+    fullName: "John Doe"
+  };
+
+  const handleLogout = () => {
+    // Mock logout functionality
+    console.log("Logout clicked");
+  };
+
   return (
-    <>
+    <AppLayout user={mockUser} onLogout={handleLogout}>
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">Weekly Commitment Board</h1>
@@ -361,6 +374,6 @@ export default function Commitments() {
           </form>
         </DialogContent>
       </Dialog>
-    </>
+    </AppLayout>
   );
 }

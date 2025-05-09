@@ -9,7 +9,7 @@ interface AppLayoutProps {
 }
 
 export default function AppLayout({ children, user, onLogout }: AppLayoutProps) {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
 
   // Check if device is mobile
@@ -41,7 +41,7 @@ export default function AppLayout({ children, user, onLogout }: AppLayoutProps) 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-gray-100">
       <Sidebar 
-        isOpen={true} 
+        isOpen={isSidebarOpen} 
         toggleSidebar={toggleSidebar} 
         userName={user.fullName}
         onLogout={onLogout}
