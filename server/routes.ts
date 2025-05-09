@@ -628,6 +628,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     }
   });
+
+  // AI Suggestions API endpoint
+  apiRouter.post("/ai/suggestions", async (req: Request, res: Response) => {
+    try {
+      // Validate input
+      const { contextData } = req.body;
+      
+      if (!contextData || !contextData.pageType || !contextData.context) {
+        return res.status(400).json({ message: "Missing required contextData fields" });
+      }
+      
+      // Check if OpenAI API key is available
+      if (!process.env.OPENAI_API_KEY) {
+        return res.status(503).json({ 
+          message: "AI service unavailable - missing API key",
+          fallbackSuggestions: true
+        });
+      }
+      
+      // Here we would call the OpenAI API to get suggestions based on contextData
+      // For now, return fallback suggestions based on page type
+      const fallbackSuggestions = getFallbackSuggestions(contextData.pageType);
+      
+      return res.status(200).json({ suggestions: fallbackSuggestions });
+    } catch (error: any) {
+      console.error("Error getting AI suggestions:", error);
+      return res.status(500).json({ 
+        message: "Failed to get AI suggestions", 
+        error: error.message 
+      });
+    }
+  });
   
   // Set up the API router
   app.use("/api", apiRouter);
