@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -14,11 +14,15 @@ import {
   closestCenter, 
   KeyboardSensor, 
   PointerSensor, 
+  TouchSensor,
   useSensor, 
   useSensors, 
   DragEndEvent,
   DragStartEvent,
-  DragOverEvent
+  DragOverEvent,
+  DragCancelEvent,
+  MeasuringStrategy,
+  UniqueIdentifier
 } from "@dnd-kit/core";
 import { 
   SortableContext, 
@@ -28,6 +32,7 @@ import {
   defaultAnimateLayoutChanges
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { useGesture } from "@use-gesture/react";
 
 interface Task {
   id: number;
@@ -44,28 +49,49 @@ interface Task {
 interface SortableTaskItemProps {
   task: Task;
   isActive?: boolean;
+  isMobile: boolean;
 }
 
-function SortableTaskItem({ task, isActive = false }: SortableTaskItemProps) {
-  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: task.id });
+function SortableTaskItem({ task, isActive = false, isMobile }: SortableTaskItemProps) {
+  const { 
+    attributes, 
+    listeners, 
+    setNodeRef, 
+    transform, 
+    transition, 
+    isDragging 
+  } = useSortable({ 
+    id: task.id,
+    transition: {
+      duration: 150,
+      easing: 'cubic-bezier(0.25, 1, 0.5, 1)'
+    }
+  });
   
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
   };
 
+  // Determine if the task is being viewed on a touch device
+  const touchMode = isMobile;
+
   return (
     <div 
       ref={setNodeRef} 
       style={style} 
       {...attributes} 
-      className="relative mb-2"
+      className={`
+        relative mb-3 ${isDragging ? 'z-10' : ''}
+        ${touchMode ? 'touch-manipulation' : ''}
+      `}
     >
       <Card className={`
         transition-all duration-200 border-l-4 border-l-primary
-        hover:shadow-md
-        ${transform ? 'shadow-lg ring-2 ring-primary/20 z-10' : ''}
+        hover:shadow-md 
+        ${transform ? 'shadow-lg ring-2 ring-primary/20' : ''}
         ${isActive ? 'shadow-xl scale-[1.02] bg-slate-50' : ''}
+        ${touchMode ? 'active:bg-slate-50' : ''}
       `}>
         <CardContent className="py-4">
           <div className="flex justify-between items-start">
@@ -73,19 +99,25 @@ function SortableTaskItem({ task, isActive = false }: SortableTaskItemProps) {
               <div className="flex items-center mb-2">
                 <div 
                   className={`
-                    flex items-center mr-2 p-1 rounded transition-colors
+                    flex items-center mr-2 p-1.5 rounded transition-colors
                     ${isActive ? 'bg-slate-200 cursor-grabbing' : 'hover:bg-slate-100 cursor-grab active:cursor-grabbing'}
+                    ${touchMode ? 'p-2 touch-manipulation' : ''}
                   `} 
                   {...listeners}
+                  role="button"
+                  aria-label="Drag to reorder"
+                  tabIndex={0}
                 >
-                  <span className="material-icons text-gray-500">drag_indicator</span>
+                  <span className={`material-icons ${touchMode ? 'text-primary-600' : 'text-gray-500'}`}>
+                    drag_indicator
+                  </span>
                 </div>
                 <h3 className="font-semibold text-base">{task.name}</h3>
               </div>
               {task.description && (
                 <p className="text-sm text-gray-600 mb-2 line-clamp-2">{task.description}</p>
               )}
-              <div className="flex items-center mt-2 space-x-2">
+              <div className="flex flex-wrap items-center gap-2 mt-2">
                 <StatusBadge status={task.status} />
                 {task.assignedTo && (
                   <Badge variant="outline" className="text-xs">
@@ -115,14 +147,44 @@ interface SortableTasksProps {
 export function SortableTasks({ projectId }: SortableTasksProps) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [activeId, setActiveId] = useState<number | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
   const { toast } = useToast();
   
+  // Check if the device is mobile
+  useEffect(() => {
+    const checkIsMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    
+    // Initial check
+    checkIsMobile();
+    
+    // Add event listener for window resize
+    window.addEventListener('resize', checkIsMobile);
+    
+    // Clean up
+    return () => {
+      window.removeEventListener('resize', checkIsMobile);
+    };
+  }, []);
+  
+  // Configure sensors based on device type
   const sensors = useSensors(
+    // Enhanced pointer sensor with better distance detection for desktop
     useSensor(PointerSensor, {
       activationConstraint: {
-        distance: 8,
+        // Reduced activation distance for better control
+        distance: isMobile ? 5 : 8,
       },
     }),
+    // Better touch control for mobile
+    useSensor(TouchSensor, {
+      activationConstraint: {
+        delay: 100,
+        tolerance: 5,
+      },
+    }),
+    // Keyboard controls for accessibility
     useSensor(KeyboardSensor)
   );
 
@@ -164,11 +226,34 @@ export function SortableTasks({ projectId }: SortableTasksProps) {
   const handleDragStart = (event: DragStartEvent) => {
     const { active } = event;
     setActiveId(active.id as number);
+    
+    // Add haptic feedback on mobile devices if supported
+    if (isMobile && 'navigator' in window && 'vibrate' in navigator) {
+      try {
+        navigator.vibrate(50); // Short vibration
+      } catch (e) {
+        // Vibration not supported or disabled
+      }
+    }
   };
   
   // Handle drag over
   const handleDragOver = (event: DragOverEvent) => {
-    // You can add additional effects or state changes during drag
+    // Provide visual feedback during dragging
+  };
+
+  // Handle drag cancel
+  const handleDragCancel = (event: DragCancelEvent) => {
+    setActiveId(null);
+    
+    // Provide feedback that drag was cancelled
+    if (isMobile) {
+      try {
+        navigator.vibrate([50, 100, 50]); // Pattern for cancelled operation
+      } catch (e) {
+        // Vibration not supported or disabled
+      }
+    }
   };
 
   // Handle drag end
@@ -194,13 +279,27 @@ export function SortableTasks({ projectId }: SortableTasksProps) {
           updatedTasks.map(task => ({ id: task.id, priority: task.priority }))
         );
         
+        // Add haptic feedback on mobile devices if supported
+        if (isMobile && 'navigator' in window && 'vibrate' in navigator) {
+          try {
+            navigator.vibrate(100); // Longer vibration for successful completion
+          } catch (e) {
+            // Vibration not supported or disabled
+          }
+        }
+        
         return updatedTasks;
       });
     }
   };
 
   if (isLoading) {
-    return <div className="text-center py-8">Loading tasks...</div>;
+    return (
+      <div className="text-center py-8">
+        <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+        <p className="mt-2">Loading tasks...</p>
+      </div>
+    );
   }
 
   if (tasks.length === 0) {
@@ -231,9 +330,15 @@ export function SortableTasks({ projectId }: SortableTasksProps) {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground mb-4">
-            Drag and drop tasks to reorder them by priority. Higher tasks have higher priority.
-          </p>
+          <div className="flex items-center mb-4 p-2 bg-amber-50 rounded-md border border-amber-200">
+            <span className="material-icons text-amber-600 mr-2">touch_app</span>
+            <p className="text-sm text-amber-800">
+              {isMobile 
+                ? "Tap and hold the drag handle, then move tasks to reorder them" 
+                : "Drag and drop tasks to reorder them by priority. Higher tasks have higher priority."
+              }
+            </p>
+          </div>
           
           <DndContext 
             sensors={sensors}
@@ -241,7 +346,12 @@ export function SortableTasks({ projectId }: SortableTasksProps) {
             onDragStart={handleDragStart}
             onDragOver={handleDragOver}
             onDragEnd={handleDragEnd}
-            modifiers={[]}
+            onDragCancel={handleDragCancel}
+            measuring={{
+              droppable: {
+                strategy: MeasuringStrategy.Always
+              }
+            }}
           >
             <SortableContext 
               items={tasks.map(task => task.id)}
@@ -252,6 +362,7 @@ export function SortableTasks({ projectId }: SortableTasksProps) {
                   key={task.id} 
                   task={task} 
                   isActive={activeId === task.id}
+                  isMobile={isMobile}
                 />
               ))}
             </SortableContext>
