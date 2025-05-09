@@ -36,11 +36,17 @@ export const ProgressIndicator: React.FC<ProgressIndicatorProps> = ({
 
   return (
     <div className={cn('space-y-1', className)}>
-      <Progress 
-        value={validPercentage} 
-        className={cn('w-full rounded-full', sizeClasses[size])}
-        indicatorClassName={getProgressColor(validPercentage)}
-      />
+      <div className="relative w-full">
+        <Progress 
+          value={validPercentage} 
+          className={cn('w-full rounded-full', sizeClasses[size])}
+        />
+        {/* Custom indicator overlay with dynamic color */}
+        <div 
+          className={cn('absolute top-0 left-0 h-full rounded-full transition-all', getProgressColor(validPercentage))}
+          style={{ width: `${validPercentage}%` }}
+        />
+      </div>
       {showLabel && (
         <div className={cn('text-xs text-gray-500 text-right', labelClassName)}>
           {validPercentage}%
