@@ -4,6 +4,7 @@ import { WebSocketServer } from "ws";
 import { storage } from "./storage";
 import { z } from "zod";
 import WebSocket from "ws";
+import { predictConstraints, analyzeRisks } from "./services/openai";
 import {
   insertUserSchema,
   insertProjectSchema,
@@ -515,6 +516,90 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ errors: error.format() });
       }
       return res.status(500).json({ message: "Failed to create variance log" });
+    }
+  });
+  
+  // AI-powered Constraint Prediction and Risk Analysis routes
+  
+  // Predict constraints for a project
+  apiRouter.post("/ai/predict-constraints", async (req: Request, res: Response) => {
+    try {
+      const { projectId } = req.body;
+      
+      if (!projectId) {
+        return res.status(400).json({ message: "Project ID is required" });
+      }
+      
+      // Get project data for analysis
+      const project = await storage.getProject(parseInt(projectId));
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      
+      // Get phases and tasks for the project
+      const phases = await storage.getPhasesByProject(project.id);
+      const tasks = await storage.getTasks(project.id);
+      
+      // Get existing constraints
+      const existingConstraints = await storage.getConstraintsByProject(project.id);
+      
+      // Prepare data for AI analysis
+      const projectData = {
+        project,
+        phases,
+        tasks,
+        existingConstraints
+      };
+      
+      // Get constraint predictions from OpenAI
+      const predictions = await predictConstraints(projectData);
+      
+      return res.status(200).json(predictions);
+    } catch (error) {
+      console.error("Error predicting constraints:", error);
+      return res.status(500).json({ 
+        message: "Failed to predict constraints", 
+        error: error.message 
+      });
+    }
+  });
+
+  // Analyze risks for project tasks
+  apiRouter.post("/ai/analyze-risks", async (req: Request, res: Response) => {
+    try {
+      const { projectId } = req.body;
+      
+      if (!projectId) {
+        return res.status(400).json({ message: "Project ID is required" });
+      }
+      
+      // Get tasks for analysis
+      const tasks = await storage.getTasks(parseInt(projectId));
+      if (!tasks.length) {
+        return res.status(404).json({ message: "No tasks found for this project" });
+      }
+      
+      // For each task, get its constraints and dependencies
+      const tasksWithDetails = await Promise.all(tasks.map(async (task) => {
+        const constraints = await storage.getConstraintsByTask(task.id);
+        const dependencies = await storage.getTaskDependencies(task.id);
+        return {
+          ...task,
+          constraints,
+          dependencies
+        };
+      }));
+      
+      // Get risk analysis from OpenAI
+      const analysis = await analyzeRisks(tasksWithDetails);
+      
+      return res.status(200).json(analysis);
+    } catch (error) {
+      console.error("Error analyzing risks:", error);
+      return res.status(500).json({ 
+        message: "Failed to analyze risks", 
+        error: error.message 
+      });
     }
   });
   
