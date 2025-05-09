@@ -208,12 +208,59 @@ export default function Constraints() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         {/* Constraint Analysis */}
         <Card className="lg:col-span-1">
-          <CardHeader>
+          <CardHeader className="pb-2">
             <CardTitle>Constraint Analysis</CardTitle>
           </CardHeader>
           <CardContent>
+            <div className="mb-6">
+              <div className="flex justify-between items-center mb-2">
+                <h3 className="text-sm font-medium">Status Distribution</h3>
+                <div className="flex items-center text-xs space-x-4">
+                  <div className="flex items-center">
+                    <span className="h-3 w-3 rounded-full bg-red-500 mr-1"></span>
+                    <span>Blocked</span>
+                  </div>
+                  <div className="flex items-center">
+                    <span className="h-3 w-3 rounded-full bg-amber-500 mr-1"></span>
+                    <span>In Progress</span>
+                  </div>
+                  <div className="flex items-center">
+                    <span className="h-3 w-3 rounded-full bg-green-500 mr-1"></span>
+                    <span>Resolved</span>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="h-4 w-full bg-gray-100 rounded-full overflow-hidden">
+                <div className="flex h-full">
+                  {blockedCount > 0 && (
+                    <div 
+                      className="bg-red-500 h-full transition-all duration-500 ease-in-out"
+                      style={{ width: `${(blockedCount / (blockedCount + inProgressCount + resolvedCount)) * 100}%` }}
+                      title={`Blocked: ${blockedCount}`}
+                    ></div>
+                  )}
+                  {inProgressCount > 0 && (
+                    <div 
+                      className="bg-amber-500 h-full transition-all duration-500 ease-in-out"
+                      style={{ width: `${(inProgressCount / (blockedCount + inProgressCount + resolvedCount)) * 100}%` }}
+                      title={`In Progress: ${inProgressCount}`}
+                    ></div>
+                  )}
+                  {resolvedCount > 0 && (
+                    <div 
+                      className="bg-green-500 h-full transition-all duration-500 ease-in-out"
+                      style={{ width: `${(resolvedCount / (blockedCount + inProgressCount + resolvedCount)) * 100}%` }}
+                      title={`Resolved: ${resolvedCount}`}
+                    ></div>
+                  )}
+                </div>
+              </div>
+            </div>
+            
+            <h3 className="text-sm font-medium mb-4">Constraints by Type</h3>
             <ChartContainer 
-              className="h-[300px]" 
+              className="h-[250px]" 
               config={{
                 grid: {
                   strokeDasharray: '5 5',
@@ -227,9 +274,6 @@ export default function Constraints() {
                 marginLeft: 40
               }}
             >
-              <ChartHeader>
-                <ChartTitle>Constraints by Type</ChartTitle>
-              </ChartHeader>
               <ChartBars>
                 {Object.entries(constraintsByType || {}).map(([type, count], index) => (
                   <ChartBar 
@@ -237,8 +281,13 @@ export default function Constraints() {
                     value={count} 
                     color={typeColorMap[type] || "#6b7280"}
                     name={type.charAt(0).toUpperCase() + type.slice(1)} 
+                    title={`${type.charAt(0).toUpperCase() + type.slice(1)}: ${count}`}
                   >
-                    <ChartValueText>{count}</ChartValueText>
+                    <ChartValueText 
+                      className="font-semibold text-sm"
+                    >
+                      {count}
+                    </ChartValueText>
                   </ChartBar>
                 ))}
               </ChartBars>

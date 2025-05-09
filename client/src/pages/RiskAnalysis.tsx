@@ -156,35 +156,132 @@ export default function RiskAnalysis() {
         <>
           <div className="my-6">
             <h2 className="text-2xl font-bold">Risk Analysis Results</h2>
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center mt-3 gap-4">
-              <p className="text-muted-foreground">{analysisResult.summary}</p>
+            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-stretch mt-3 gap-6">
+              <div className="w-full lg:w-2/3">
+                <Card className="h-full">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-base">Project Summary</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-muted-foreground">{analysisResult.summary}</p>
+                    
+                    {analysisResult.risks.length > 0 && (
+                      <div className="mt-6">
+                        <h3 className="text-sm font-medium mb-3">Risk Distribution</h3>
+                        <div className="space-y-3">
+                          {(() => {
+                            // Calculate risk severity counts
+                            const highRisks = analysisResult.risks.filter(risk => risk.riskScore >= 0.7).length;
+                            const mediumRisks = analysisResult.risks.filter(risk => risk.riskScore >= 0.4 && risk.riskScore < 0.7).length;
+                            const lowRisks = analysisResult.risks.filter(risk => risk.riskScore < 0.4).length;
+                            const totalRisks = analysisResult.risks.length;
+                            
+                            return (
+                              <>
+                                <div className="space-y-1">
+                                  <div className="flex justify-between text-xs">
+                                    <span className="flex items-center">
+                                      <span className="h-2 w-2 rounded-full bg-red-500 mr-1.5"></span>
+                                      High Risk
+                                    </span>
+                                    <span className="font-medium">{highRisks} ({Math.round((highRisks / totalRisks) * 100)}%)</span>
+                                  </div>
+                                  <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
+                                    <div 
+                                      className="bg-red-500 h-full transition-all duration-300"
+                                      style={{ width: `${(highRisks / totalRisks) * 100}%` }}
+                                    ></div>
+                                  </div>
+                                </div>
+                                
+                                <div className="space-y-1">
+                                  <div className="flex justify-between text-xs">
+                                    <span className="flex items-center">
+                                      <span className="h-2 w-2 rounded-full bg-orange-500 mr-1.5"></span>
+                                      Medium Risk
+                                    </span>
+                                    <span className="font-medium">{mediumRisks} ({Math.round((mediumRisks / totalRisks) * 100)}%)</span>
+                                  </div>
+                                  <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
+                                    <div 
+                                      className="bg-orange-500 h-full transition-all duration-300"
+                                      style={{ width: `${(mediumRisks / totalRisks) * 100}%` }}
+                                    ></div>
+                                  </div>
+                                </div>
+                                
+                                <div className="space-y-1">
+                                  <div className="flex justify-between text-xs">
+                                    <span className="flex items-center">
+                                      <span className="h-2 w-2 rounded-full bg-green-500 mr-1.5"></span>
+                                      Low Risk
+                                    </span>
+                                    <span className="font-medium">{lowRisks} ({Math.round((lowRisks / totalRisks) * 100)}%)</span>
+                                  </div>
+                                  <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
+                                    <div 
+                                      className="bg-green-500 h-full transition-all duration-300"
+                                      style={{ width: `${(lowRisks / totalRisks) * 100}%` }}
+                                    ></div>
+                                  </div>
+                                </div>
+                              </>
+                            );
+                          })()}
+                        </div>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
               
-              <Card className="w-full md:w-64 bg-muted/50">
-                <CardContent className="pt-6">
-                  <div className="text-center">
-                    <p className="text-sm font-medium mb-2">Overall Project Risk</p>
-                    <div className="inline-flex items-center justify-center bg-background rounded-full p-3 h-24 w-24 shadow-sm">
-                      <div className="flex flex-col items-center">
-                        <span className={`text-2xl font-bold ${getRiskColor(analysisResult.overallRiskScore)}`}>
-                          {Math.round(analysisResult.overallRiskScore * 100)}%
-                        </span>
-                        <span className="text-xs text-muted-foreground">Risk Score</span>
+              <div className="w-full lg:w-1/3">
+                <Card className="h-full bg-muted/50">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-base">Overall Project Risk</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex flex-col items-center justify-center h-full">
+                      <div className="inline-flex items-center justify-center bg-background rounded-full p-4 h-36 w-36 shadow-sm mb-6">
+                        <div className="flex flex-col items-center">
+                          <span className={`text-3xl font-bold ${getRiskColor(analysisResult.overallRiskScore)}`}>
+                            {Math.round(analysisResult.overallRiskScore * 100)}%
+                          </span>
+                          <span className="text-xs text-muted-foreground mt-1">Risk Score</span>
+                        </div>
+                      </div>
+                      
+                      <div className="w-full space-y-3">
+                        <CustomProgress 
+                          value={analysisResult.overallRiskScore * 100} 
+                          className="h-3" 
+                          indicatorClassName={
+                            analysisResult.overallRiskScore >= 0.7 ? "bg-destructive" : 
+                            analysisResult.overallRiskScore >= 0.4 ? "bg-orange-500" : 
+                            "bg-green-500"
+                          }
+                        />
+                        
+                        <div className="flex justify-between text-xs text-muted-foreground">
+                          <span>Low Risk</span>
+                          <span>Medium Risk</span>
+                          <span>High Risk</span>
+                        </div>
+                        
+                        <div className="mt-2 text-center text-sm">
+                          {analysisResult.overallRiskScore >= 0.7 ? (
+                            <p className="text-destructive font-medium">Immediate action required</p>
+                          ) : analysisResult.overallRiskScore >= 0.4 ? (
+                            <p className="text-orange-500 font-medium">Monitor risks closely</p>
+                          ) : (
+                            <p className="text-green-600 font-medium">Project on track</p>
+                          )}
+                        </div>
                       </div>
                     </div>
-                    <div className="mt-4">
-                      <CustomProgress 
-                        value={analysisResult.overallRiskScore * 100} 
-                        className="h-2" 
-                        indicatorClassName={
-                          analysisResult.overallRiskScore >= 0.7 ? "bg-destructive" : 
-                          analysisResult.overallRiskScore >= 0.4 ? "bg-orange-500" : 
-                          "bg-green-500"
-                        }
-                      />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
+              </div>
             </div>
           </div>
           
