@@ -214,13 +214,24 @@ export default function Constraints() {
           <CardContent>
             <ChartContainer 
               className="h-[300px]" 
-              config={{}}
+              config={{
+                grid: {
+                  strokeDasharray: '5 5',
+                  horizontal: true,
+                  vertical: false
+                },
+                barPadding: 0.2,
+                marginTop: 10,
+                marginRight: 10,
+                marginBottom: 30,
+                marginLeft: 40
+              }}
             >
               <ChartHeader>
                 <ChartTitle>Constraints by Type</ChartTitle>
               </ChartHeader>
               <ChartBars>
-                {Object.entries(constraintsByType).map(([type, count], index) => (
+                {Object.entries(constraintsByType || {}).map(([type, count], index) => (
                   <ChartBar 
                     key={type}
                     value={count} 

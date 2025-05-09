@@ -1,6 +1,5 @@
 import { Link, useLocation } from "wouter";
 import { useRef, useEffect } from "react";
-import { useGesture } from "@use-gesture/react";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -61,55 +60,50 @@ export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onL
     };
   }, [isOpen, toggleSidebar]);
   
-  // Setup gesture handlers for swipe to open/close
-  const bind = useGesture({
-    // Swipe right to open sidebar
-    onSwipeRight: ({ event, velocity, direction }) => {
-      if (velocity > 0.3 && !isOpen && window.innerWidth < 768) {
-        event.preventDefault();
-        toggleSidebar();
-      }
-    },
-    // Swipe left to close sidebar
-    onSwipeLeft: ({ event, velocity, direction }) => {
-      if (velocity > 0.3 && isOpen && window.innerWidth < 768) {
-        event.preventDefault();
-        toggleSidebar();
-      }
-    },
-  }, {
-    // Only enable on mobile
-    enabled: window.innerWidth < 768,
-    // Configure threshold and velocity
-    swipe: { 
-      threshold: 10, 
-      velocity: 0.3 
-    }
-  });
-
-  // Apply gesture bindings to document body for sidebar open/close
+  // Setup simple swipe detection instead of using complex gesture library
+  // which might be causing rendering issues
   useEffect(() => {
-    const bodyElement = document.body;
+    let touchStartX = 0;
+    let touchEndX = 0;
     
-    // Only bind gesture to body when on mobile
+    const handleTouchStart = (e: TouchEvent) => {
+      touchStartX = e.touches[0].clientX;
+    };
+    
+    const handleTouchMove = (e: TouchEvent) => {
+      touchEndX = e.touches[0].clientX;
+    };
+    
+    const handleTouchEnd = () => {
+      if (window.innerWidth >= 768) return;
+      
+      const swipeDistance = touchEndX - touchStartX;
+      const minSwipeDistance = 50;
+      
+      // Swipe right to open
+      if (swipeDistance > minSwipeDistance && !isOpen) {
+        toggleSidebar();
+      }
+      
+      // Swipe left to close
+      if (swipeDistance < -minSwipeDistance && isOpen) {
+        toggleSidebar();
+      }
+    };
+    
+    // Only apply touch handlers on mobile
     if (window.innerWidth < 768) {
-      const bindToBody = bind();
-      
-      const originalTouchStart = bindToBody.onTouchStart;
-      const originalTouchMove = bindToBody.onTouchMove;
-      const originalTouchEnd = bindToBody.onTouchEnd;
-      
-      bodyElement.addEventListener('touchstart', originalTouchStart as any);
-      bodyElement.addEventListener('touchmove', originalTouchMove as any);
-      bodyElement.addEventListener('touchend', originalTouchEnd as any);
+      document.addEventListener('touchstart', handleTouchStart);
+      document.addEventListener('touchmove', handleTouchMove);
+      document.addEventListener('touchend', handleTouchEnd);
       
       return () => {
-        bodyElement.removeEventListener('touchstart', originalTouchStart as any);
-        bodyElement.removeEventListener('touchmove', originalTouchMove as any);
-        bodyElement.removeEventListener('touchend', originalTouchEnd as any);
+        document.removeEventListener('touchstart', handleTouchStart);
+        document.removeEventListener('touchmove', handleTouchMove);
+        document.removeEventListener('touchend', handleTouchEnd);
       };
     }
-  }, [bind]);
+  }, [isOpen, toggleSidebar]);
 
   return (
     <>

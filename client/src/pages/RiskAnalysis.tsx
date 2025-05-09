@@ -112,7 +112,7 @@ export default function RiskAnalysis() {
                     <SelectValue placeholder="Select a project" />
                   </SelectTrigger>
                   <SelectContent>
-                    {projects?.map((project: Project) => (
+                    {(projects || []).map((project: Project) => (
                       <SelectItem key={project.id} value={project.id.toString()}>
                         {project.name}
                       </SelectItem>
