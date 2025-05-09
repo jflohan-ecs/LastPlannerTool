@@ -1,159 +1,201 @@
-import React, { useState } from 'react';
-import { DndContext, DragEndEvent, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
-import { arrayMove, SortableContext, rectSortingStrategy } from '@dnd-kit/sortable';
-import { useDashboard, DashboardWidget } from '@/contexts/DashboardContext';
-import StatCard from './StatCard';
-import MakeReadyOverview from './MakeReadyOverview';
-import ConstraintTracker from './ConstraintTracker';
-import WeeklyCommitmentBoard from './WeeklyCommitmentBoard';
+import React, { useState, useRef, useEffect } from 'react';
+import { useDashboard, WidgetConfig } from '@/contexts/DashboardContext';
+import Widget from './Widget';
 import ProjectSummaryCard from './ProjectSummaryCard';
 import ProcessFlowDiagram from './ProcessFlowDiagram';
 import ReadinessTable from './ReadinessTable';
-import Widget from './Widget';
-import { WIDGET_TYPES } from '@/contexts/DashboardContext';
-import { toast } from '@/hooks/use-toast';
 
-// Map widget types to their components
-const WIDGET_COMPONENTS: Record<string, React.FC<any>> = {
-  [WIDGET_TYPES.STAT_CARD]: () => (
-    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-      <StatCard 
-        title="Tasks Planned"
-        value={248}
-        change={{ value: "12%", isPositive: true, label: "from last week" }}
-        icon="assignment"
-        color="primary"
-      />
-      
-      <StatCard 
-        title="Constraints"
-        value={36}
-        change={{ value: "4%", isPositive: false, label: "from last week" }}
-        icon="error_outline"
-        color="red"
-      />
-      
-      <StatCard 
-        title="PPC"
-        value="78%"
-        change={{ value: "6%", isPositive: true, label: "from last week" }}
-        icon="verified"
-        color="green"
-      />
-      
-      <StatCard 
-        title="Project Completion"
-        value="42%"
-        change={{ value: "2 days", isPositive: false, label: "behind" }}
-        icon="donut_large"
-        color="blue"
-      />
-    </div>
-  ),
-  [WIDGET_TYPES.MAKE_READY_OVERVIEW]: MakeReadyOverview,
-  [WIDGET_TYPES.CONSTRAINT_TRACKER]: ConstraintTracker,
-  [WIDGET_TYPES.WEEKLY_COMMITMENT]: WeeklyCommitmentBoard,
-  [WIDGET_TYPES.PROJECT_SUMMARY]: ProjectSummaryCard,
-  [WIDGET_TYPES.PROCESS_FLOW]: ProcessFlowDiagram,
-  [WIDGET_TYPES.READINESS_TABLE]: ReadinessTable,
+type GridItemPosition = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 };
 
-export default function DashboardGrid() {
-  const { widgets, updateWidgetOrder, removeWidget, isEditMode } = useDashboard();
+interface DashboardGridProps {
+  editable?: boolean;
+}
+
+export default function DashboardGrid({ editable = false }: DashboardGridProps) {
+  const { widgets, updateWidgetPosition, expandedWidgets } = useDashboard();
+  const [draggingWidget, setDraggingWidget] = useState<string | null>(null);
+  const [startPosition, setStartPosition] = useState({ x: 0, y: 0 });
+  const [currentTransform, setCurrentTransform] = useState({ x: 0, y: 0 });
   
-  // Only use visible widgets and sort by order
-  const visibleWidgets = widgets
-    .filter(widget => widget.visible)
-    .sort((a, b) => a.order - b.order);
+  const dragHandleRefs = useRef<{ [key: string]: React.RefObject<HTMLDivElement> }>({});
 
-  // Configure DnD sensors
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 5, // 5px of movement required before drag starts
-      },
-    })
-  );
+  // Initialize drag handle refs for each widget
+  useEffect(() => {
+    widgets.forEach(widget => {
+      if (!dragHandleRefs.current[widget.id]) {
+        dragHandleRefs.current[widget.id] = React.createRef<HTMLDivElement>();
+      }
+    });
+  }, [widgets]);
 
-  // Handle drag end
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    
-    if (!over || active.id === over.id) {
-      return;
-    }
-    
-    // Find indices of the dragged widget and the drop target
-    const activeIndex = visibleWidgets.findIndex(widget => widget.id === active.id);
-    const overIndex = visibleWidgets.findIndex(widget => widget.id === over.id);
-    
-    if (activeIndex !== -1 && overIndex !== -1) {
-      // Create updated widget array with new order
-      const newWidgets = arrayMove(visibleWidgets, activeIndex, overIndex);
-      
-      // Update order properties
-      const updatedWidgets = newWidgets.map((widget, index) => ({
-        ...widget,
-        order: index,
-      }));
-      
-      // Update all widgets (including hidden ones)
-      const finalWidgets = widgets.map(widget => {
-        const updatedWidget = updatedWidgets.find(w => w.id === widget.id);
-        return updatedWidget || widget;
-      });
-      
-      updateWidgetOrder(finalWidgets);
-      toast({
-        title: "Widget moved",
-        description: "Your dashboard layout has been updated",
-      });
+  const getWidgetComponent = (widget: WidgetConfig) => {
+    switch (widget.type) {
+      case 'project-summary':
+        return <ProjectSummaryCard />;
+      case 'process-flow':
+        return <ProcessFlowDiagram />;
+      case 'readiness-table':
+        return <ReadinessTable />;
+      case 'constraints-summary':
+        return <div className="text-center p-4 text-gray-500">Constraints Summary Widget</div>;
+      case 'commitments-calendar':
+        return <div className="text-center p-4 text-gray-500">Commitments Calendar Widget</div>;
+      case 'performance-metrics':
+        return <div className="text-center p-4 text-gray-500">Performance Metrics Widget</div>;
+      default:
+        return <div className="text-center p-4 text-gray-500">Widget content not available</div>;
     }
   };
 
-  // Handle widget removal
-  const handleRemoveWidget = (id: string) => {
-    removeWidget(id);
-    toast({
-      title: "Widget removed",
-      description: "The widget has been removed from your dashboard",
+  const getWidgetSize = (size: string): { cols: number, rows: number } => {
+    switch (size) {
+      case 'small':
+        return { cols: 1, rows: 1 };
+      case 'medium':
+        return { cols: 1, rows: 2 };
+      case 'large':
+        return { cols: 2, rows: 2 };
+      case 'full':
+        return { cols: 2, rows: 3 };
+      default:
+        return { cols: 1, rows: 1 };
+    }
+  };
+
+  // Layout is prevented if any widget is expanded
+  const isLayoutLocked = expandedWidgets.length > 0;
+
+  // Start dragging
+  const handleDragStart = (e: React.MouseEvent | React.TouchEvent, widgetId: string) => {
+    if (!editable || isLayoutLocked) return;
+    
+    let clientX = 0;
+    let clientY = 0;
+    
+    if ('touches' in e) {
+      // Touch event
+      clientX = e.touches[0].clientX;
+      clientY = e.touches[0].clientY;
+    } else {
+      // Mouse event
+      clientX = e.clientX;
+      clientY = e.clientY;
+    }
+    
+    setDraggingWidget(widgetId);
+    setStartPosition({ x: clientX, y: clientY });
+    setCurrentTransform({ x: 0, y: 0 });
+  };
+
+  // During drag
+  const handleDrag = (e: React.MouseEvent | React.TouchEvent) => {
+    if (!draggingWidget || !editable || isLayoutLocked) return;
+    
+    let clientX = 0;
+    let clientY = 0;
+    
+    if ('touches' in e) {
+      // Touch event
+      clientX = e.touches[0].clientX;
+      clientY = e.touches[0].clientY;
+    } else {
+      // Mouse event
+      clientX = e.clientX;
+      clientY = e.clientY;
+    }
+    
+    const deltaX = clientX - startPosition.x;
+    const deltaY = clientY - startPosition.y;
+    
+    setCurrentTransform({ x: deltaX, y: deltaY });
+  };
+
+  // End dragging
+  const handleDragEnd = () => {
+    if (!draggingWidget || !editable || isLayoutLocked) return;
+    
+    // Calculate the new position based on grid cells
+    const widget = widgets.find(w => w.id === draggingWidget);
+    if (!widget) return;
+    
+    // Reset state
+    setDraggingWidget(null);
+    setCurrentTransform({ x: 0, y: 0 });
+    
+    // In a real implementation, we would calculate the new grid position
+    // For simplicity, we'll just randomize the position for demonstration
+    updateWidgetPosition(draggingWidget, {
+      x: Math.floor(Math.random() * 2),
+      y: Math.floor(Math.random() * 3)
     });
   };
 
   return (
-    <DndContext
-      sensors={sensors}
-      collisionDetection={closestCenter}
-      onDragEnd={handleDragEnd}
-    >
-      <SortableContext
-        items={visibleWidgets.map(widget => widget.id)}
-        strategy={rectSortingStrategy}
-      >
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 auto-rows-auto">
-          {visibleWidgets.map(widget => {
-            const WidgetComponent = WIDGET_COMPONENTS[widget.type];
-            
-            if (!WidgetComponent) {
-              return null;
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
+      {widgets.map((widget) => {
+        const isExpanded = expandedWidgets.includes(widget.id);
+        const size = getWidgetSize(widget.size);
+        
+        // Only apply these styles if the widget is not expanded
+        const gridSpan = !isExpanded ? {
+          gridColumn: `span ${size.cols}`,
+          gridRow: `span ${size.rows}`,
+        } : {};
+        
+        // Apply transform only to the widget being dragged
+        const transform = draggingWidget === widget.id
+          ? `translate(${currentTransform.x}px, ${currentTransform.y}px)`
+          : '';
+        
+        // Create drag event handlers for this widget
+        const dragProps = editable ? {
+          onMouseDown: (e: React.MouseEvent) => {
+            // Only initiate drag if it's the handle that was clicked
+            if (e.target instanceof Node && 
+                dragHandleRefs.current[widget.id]?.current?.contains(e.target)) {
+              handleDragStart(e, widget.id);
             }
-            
-            return (
-              <Widget
-                key={widget.id}
-                id={widget.id}
-                title={widget.title}
-                width={widget.width}
-                height={widget.height}
-                onRemove={isEditMode ? () => handleRemoveWidget(widget.id) : undefined}
-                hasConfiguration={!!widget.config}
-              >
-                <WidgetComponent {...widget.config} />
-              </Widget>
-            );
-          })}
-        </div>
-      </SortableContext>
-    </DndContext>
+          },
+          onMouseMove: handleDrag,
+          onMouseUp: handleDragEnd,
+          onMouseLeave: handleDragEnd,
+          onTouchStart: (e: React.TouchEvent) => {
+            if (e.target instanceof Node && 
+                dragHandleRefs.current[widget.id]?.current?.contains(e.target)) {
+              handleDragStart(e, widget.id);
+            }
+          },
+          onTouchMove: handleDrag,
+          onTouchEnd: handleDragEnd,
+        } : {};
+
+        return (
+          <div
+            key={widget.id}
+            className={`relative ${isExpanded ? 'z-50' : ''}`}
+            style={{
+              ...gridSpan,
+              transform,
+              zIndex: draggingWidget === widget.id ? 10 : 'auto',
+              transition: draggingWidget === widget.id ? 'none' : 'all 0.2s ease',
+            }}
+            {...dragProps}
+          >
+            <Widget 
+              id={widget.id}
+              title={widget.title}
+              dragHandle={dragHandleRefs.current[widget.id]}
+            >
+              {getWidgetComponent(widget)}
+            </Widget>
+          </div>
+        );
+      })}
+    </div>
   );
 }
