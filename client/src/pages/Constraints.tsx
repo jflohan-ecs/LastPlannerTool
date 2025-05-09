@@ -212,7 +212,10 @@ export default function Constraints() {
             <CardTitle>Constraint Analysis</CardTitle>
           </CardHeader>
           <CardContent>
-            <ChartContainer className="h-[300px]">
+            <ChartContainer 
+              className="h-[300px]" 
+              config={{}}
+            >
               <ChartHeader>
                 <ChartTitle>Constraints by Type</ChartTitle>
               </ChartHeader>
