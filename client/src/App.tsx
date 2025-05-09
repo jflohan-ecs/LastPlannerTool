@@ -8,6 +8,8 @@ import Projects from "@/pages/Projects";
 import MakeReady from "@/pages/MakeReady";
 import Constraints from "@/pages/Constraints";
 import Commitments from "@/pages/Commitments";
+import ConstraintPrediction from "@/pages/ConstraintPrediction";
+import RiskAnalysis from "@/pages/RiskAnalysis";
 import Login from "@/pages/Login";
 import AppLayout from "@/components/layout/AppLayout";
 import { useState, useEffect } from "react";
@@ -82,6 +84,8 @@ function App() {
               <Route path="/makeready" component={MakeReady} />
               <Route path="/constraints" component={Constraints} />
               <Route path="/commitments" component={Commitments} />
+              <Route path="/ai/constraint-prediction" component={ConstraintPrediction} />
+              <Route path="/ai/risk-analysis" component={RiskAnalysis} />
               <Route component={NotFound} />
             </Switch>
           </AppLayout>

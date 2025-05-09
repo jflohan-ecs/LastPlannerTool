@@ -20,6 +20,16 @@ export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onL
     { path: "/constraints", label: "Constraints", icon: "error_outline" },
     { path: "/commitments", label: "Commitments", icon: "view_kanban" },
     { path: "/metrics", label: "Metrics", icon: "insights" },
+    { 
+      path: "/ai/constraint-prediction", 
+      label: "AI Constraint Prediction", 
+      icon: "psychology" 
+    },
+    { 
+      path: "/ai/risk-analysis", 
+      label: "AI Risk Analysis", 
+      icon: "analytics" 
+    },
     { path: "/settings", label: "Settings", icon: "settings" },
   ];
 
