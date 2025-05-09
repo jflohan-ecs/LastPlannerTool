@@ -24,6 +24,99 @@ export interface AISuggestion {
   priority: "high" | "medium" | "low";
 }
 
+export interface ConstraintPrediction {
+  id: string;
+  taskName: string;
+  description: string;
+  type: string;
+  probability: number;
+  impact: string;
+  recommendedAction: string;
+}
+
+export interface RiskFactor {
+  id: string;
+  category: string;
+  description: string;
+  probability: number;
+  impact: number;
+  riskScore: number;
+  mitigation: string;
+  status: "open" | "monitoring" | "mitigated";
+}
+
+export interface Recommendation {
+  id: string;
+  description: string;
+  impact: string;
+  effort: "low" | "medium" | "high";
+  priority: "low" | "medium" | "high";
+}
+
+export async function predictProjectConstraints(projectId: number): Promise<{
+  constraints: ConstraintPrediction[];
+  riskScore: number;
+  recommendations: Recommendation[];
+}> {
+  try {
+    // In a real implementation, we would call the OpenAI API with project data
+    // For now, we'll return mock data
+    const response = await fetch(`/api/ai/predict-constraints`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ projectId }),
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch constraint predictions');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error predicting constraints:', error);
+    // Return empty results
+    return {
+      constraints: [],
+      riskScore: 0,
+      recommendations: []
+    };
+  }
+}
+
+export async function analyzeProjectRisks(projectId: number): Promise<{
+  riskFactors: RiskFactor[];
+  overallRiskScore: number;
+  recommendations: Recommendation[];
+}> {
+  try {
+    // In a real implementation, we would call the OpenAI API with project data
+    // For now, we'll return mock data
+    const response = await fetch(`/api/ai/analyze-risks`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ projectId }),
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch risk analysis');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error analyzing risks:', error);
+    // Return empty results
+    return {
+      riskFactors: [],
+      overallRiskScore: 0,
+      recommendations: []
+    };
+  }
+}
+
 export async function getAISuggestions(contextData: AIContextData): Promise<AISuggestion[]> {
   try {
     // Check if API key is available
