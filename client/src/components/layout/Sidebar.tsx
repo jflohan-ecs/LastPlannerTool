@@ -10,6 +10,7 @@ interface SidebarProps {
 export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onLogout }: SidebarProps) {
   const [location] = useLocation();
 
+  // Main navigation items
   const navigationItems = [
     { path: "/", label: "Dashboard", icon: "dashboard" },
     { path: "/projects", label: "Projects", icon: "assignment" },
@@ -20,17 +21,21 @@ export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onL
     { path: "/constraints", label: "Constraints", icon: "error_outline" },
     { path: "/commitments", label: "Commitments", icon: "view_kanban" },
     { path: "/metrics", label: "Metrics", icon: "insights" },
+    { path: "/settings", label: "Settings", icon: "settings" },
+  ];
+
+  // AI features navigation items
+  const aiNavigationItems = [
     { 
       path: "/ai/constraint-prediction", 
-      label: "AI Constraint Prediction", 
+      label: "Constraint Prediction", 
       icon: "psychology" 
     },
     { 
       path: "/ai/risk-analysis", 
-      label: "AI Risk Analysis", 
+      label: "Risk Analysis", 
       icon: "analytics" 
     },
-    { path: "/settings", label: "Settings", icon: "settings" },
   ];
 
   return (
@@ -49,7 +54,7 @@ export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onL
         ${isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
       `}>
         <div className="p-4 flex items-center justify-between md:justify-center">
-          <h1 className="text-xl font-semibold">LastPlanner</h1>
+          <h1 className="text-xl font-bold tracking-tight">LastPlanner</h1>
           <button className="md:hidden text-white" onClick={toggleSidebar}>
             <span className="material-icons">close</span>
           </button>
@@ -77,19 +82,46 @@ export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onL
                   `}
                 >
                   <span className="material-icons text-sm">{item.icon}</span>
-                  <span>{item.label}</span>
+                  <span className="text-sm font-medium">{item.label}</span>
                 </Link>
               </li>
             ))}
             
+            {/* AI Features Section */}
+            <li className="pt-4 mt-4 border-t border-primary-600">
+              <div className="px-2 mb-2">
+                <span className="text-xs uppercase font-semibold text-primary-300">AI Features</span>
+              </div>
+              <ul className="space-y-2">
+                {aiNavigationItems.map((item) => (
+                  <li key={item.path}>
+                    <Link 
+                      href={item.path} 
+                      className={`
+                        flex items-center space-x-2 p-2 rounded-md transition-colors
+                        ${location === item.path 
+                          ? 'bg-primary-800' 
+                          : 'hover:bg-primary-600'
+                        }
+                      `}
+                    >
+                      <span className="material-icons text-sm">{item.icon}</span>
+                      <span className="text-sm font-medium">{item.label}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </li>
+            
+            {/* Logout button */}
             {onLogout && (
-              <li>
+              <li className="pt-4 mt-4 border-t border-primary-600">
                 <button 
                   onClick={onLogout} 
                   className="w-full flex items-center space-x-2 p-2 rounded-md hover:bg-primary-600 transition-colors"
                 >
                   <span className="material-icons text-sm">logout</span>
-                  <span>Logout</span>
+                  <span className="text-sm font-medium">Logout</span>
                 </button>
               </li>
             )}
