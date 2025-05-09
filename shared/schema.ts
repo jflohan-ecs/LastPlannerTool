@@ -1,6 +1,7 @@
-import { pgTable, text, serial, integer, timestamp, boolean, json, uuid, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, timestamp, boolean, json, pgEnum } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { relations } from "drizzle-orm";
 
 // Enums
 export const userRoleEnum = pgEnum('user_role', ['admin', 'manager', 'planner', 'trade', 'viewer']);
@@ -202,3 +203,120 @@ export type InsertCommitment = z.infer<typeof insertCommitmentSchema>;
 
 export type VarianceLog = typeof varianceLogs.$inferSelect;
 export type InsertVarianceLog = z.infer<typeof insertVarianceLogSchema>;
+
+// Define relations
+export const usersRelations = relations(users, ({ many }) => ({
+  projectMembers: many(projectMembers),
+  commitments: many(commitments)
+}));
+
+export const projectsRelations = relations(projects, ({ many }) => ({
+  phases: many(phases),
+  tasks: many(tasks),
+  projectMembers: many(projectMembers)
+}));
+
+export const projectMembersRelations = relations(projectMembers, ({ one }) => ({
+  project: one(projects, {
+    fields: [projectMembers.projectId],
+    references: [projects.id]
+  }),
+  user: one(users, {
+    fields: [projectMembers.userId],
+    references: [users.id]
+  })
+}));
+
+export const phasesRelations = relations(phases, ({ one, many }) => ({
+  project: one(projects, {
+    fields: [phases.projectId],
+    references: [projects.id]
+  }),
+  tasks: many(tasks)
+}));
+
+export const tradesRelations = relations(trades, ({ many }) => ({
+  tasks: many(tasks)
+}));
+
+export const tasksRelations = relations(tasks, ({ one, many }) => ({
+  project: one(projects, {
+    fields: [tasks.projectId],
+    references: [projects.id]
+  }),
+  phase: one(phases, {
+    fields: [tasks.phaseId],
+    references: [phases.id]
+  }),
+  trade: one(trades, {
+    fields: [tasks.tradeId],
+    references: [trades.id]
+  }),
+  dependencies: many(taskDependencies, { relationName: 'task_dependencies' }),
+  dependents: many(taskDependencies, { relationName: 'dependent_tasks' }),
+  makeReadyWorkflows: many(makeReadyWorkflows),
+  makeReadyChecklist: many(makeReadyChecklist),
+  constraints: many(constraints),
+  commitments: many(commitments),
+  varianceLogs: many(varianceLogs)
+}));
+
+export const taskDependenciesRelations = relations(taskDependencies, ({ one }) => ({
+  task: one(tasks, {
+    fields: [taskDependencies.taskId],
+    references: [tasks.id],
+    relationName: 'task_dependencies'
+  }),
+  dependsOn: one(tasks, {
+    fields: [taskDependencies.dependsOnTaskId],
+    references: [tasks.id],
+    relationName: 'dependent_tasks'
+  })
+}));
+
+export const makeReadyProcessTypesRelations = relations(makeReadyProcessTypes, ({ many }) => ({
+  checklistItems: many(makeReadyChecklist)
+}));
+
+export const makeReadyWorkflowsRelations = relations(makeReadyWorkflows, ({ one }) => ({
+  task: one(tasks, {
+    fields: [makeReadyWorkflows.taskId],
+    references: [tasks.id]
+  })
+}));
+
+export const makeReadyChecklistRelations = relations(makeReadyChecklist, ({ one }) => ({
+  task: one(tasks, {
+    fields: [makeReadyChecklist.taskId],
+    references: [tasks.id]
+  }),
+  processType: one(makeReadyProcessTypes, {
+    fields: [makeReadyChecklist.processTypeId],
+    references: [makeReadyProcessTypes.id]
+  })
+}));
+
+export const constraintsRelations = relations(constraints, ({ one }) => ({
+  task: one(tasks, {
+    fields: [constraints.taskId],
+    references: [tasks.id]
+  })
+}));
+
+export const commitmentsRelations = relations(commitments, ({ one }) => ({
+  task: one(tasks, {
+    fields: [commitments.taskId],
+    references: [tasks.id]
+  }),
+  user: one(users, {
+    fields: [commitments.userId],
+    references: [users.id]
+  })
+}));
+
+export const varianceLogsRelations = relations(varianceLogs, ({ one }) => ({
+  task: one(tasks, {
+    fields: [varianceLogs.taskId],
+    references: [tasks.id]
+  })
+}));
