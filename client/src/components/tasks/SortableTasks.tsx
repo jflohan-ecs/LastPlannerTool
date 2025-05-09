@@ -110,10 +110,10 @@ export function SortableTasks({ projectId }: SortableTasksProps) {
 
   const updateTaskOrderMutation = useMutation({
     mutationFn: async (orderedTasks: { id: number, priority: number }[]) => {
-      return apiRequest<Task[]>('POST', `/api/projects/${projectId}/reorder-tasks`, { tasks: orderedTasks });
+      return apiRequest('POST', `/api/projects/${projectId}/reorder-tasks`, { tasks: orderedTasks });
     },
-    onSuccess: (data) => {
-      if (data) {
+    onSuccess: (data: any) => {
+      if (data && Array.isArray(data)) {
         setTasks(data);
       }
       queryClient.invalidateQueries({ queryKey: ['/api/projects', projectId, 'tasks'] });

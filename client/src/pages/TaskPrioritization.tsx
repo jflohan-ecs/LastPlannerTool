@@ -14,7 +14,7 @@ interface Project {
 export default function TaskPrioritization() {
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
   
-  const { data: projects = [], isLoading: isLoadingProjects } = useQuery({
+  const { data: projects = [], isLoading: isLoadingProjects } = useQuery<Project[]>({
     queryKey: ['/api/projects'],
   });
 
