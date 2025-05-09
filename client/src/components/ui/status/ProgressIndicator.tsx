@@ -1,5 +1,4 @@
 import React from 'react';
-import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 
 interface ProgressIndicatorProps {
@@ -37,11 +36,9 @@ export const ProgressIndicator: React.FC<ProgressIndicatorProps> = ({
   return (
     <div className={cn('space-y-1', className)}>
       <div className="relative w-full">
-        <Progress 
-          value={validPercentage} 
-          className={cn('w-full rounded-full', sizeClasses[size])}
-        />
-        {/* Custom indicator overlay with dynamic color */}
+        {/* Background track */}
+        <div className={cn('w-full rounded-full bg-gray-200', sizeClasses[size])}></div>
+        {/* Colored indicator */}
         <div 
           className={cn('absolute top-0 left-0 h-full rounded-full transition-all', getProgressColor(validPercentage))}
           style={{ width: `${validPercentage}%` }}
