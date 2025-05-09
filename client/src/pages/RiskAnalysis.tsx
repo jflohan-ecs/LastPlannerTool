@@ -8,6 +8,7 @@ import { Loader2, AlertCircle, BarChart } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { Progress } from '@/components/ui/progress';
+import { CustomProgress } from '@/components/ui/custom-progress';
 import RiskAnalysisCard from '@/components/ai/RiskAnalysisCard';
 import { analyzeProjectRisks } from '@/lib/aiService';
 import { Project } from '@shared/schema';
@@ -171,7 +172,7 @@ export default function RiskAnalysis() {
                       </div>
                     </div>
                     <div className="mt-4">
-                      <Progress 
+                      <CustomProgress 
                         value={analysisResult.overallRiskScore * 100} 
                         className="h-2" 
                         indicatorClassName={

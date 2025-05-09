@@ -1,6 +1,7 @@
 import React from 'react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { CustomProgress } from "@/components/ui/custom-progress";
 import { Badge } from "@/components/ui/badge";
 import { Gauge, Shield, ShieldAlert, ShieldOff } from "lucide-react";
 import { RiskFactor } from '@/lib/aiService';
@@ -101,10 +102,9 @@ export default function RiskAnalysisCard({ risk }: RiskAnalysisCardProps) {
               </span>
               <span className="font-medium">{riskScorePercent}%</span>
             </div>
-            <Progress 
+            <CustomProgress 
               value={riskScorePercent} 
               className="h-2" 
-              // Apply color based on risk level 
               indicatorClassName={
                 riskScorePercent >= 70 ? "bg-destructive" : 
                 riskScorePercent >= 40 ? "bg-orange-500" : 
