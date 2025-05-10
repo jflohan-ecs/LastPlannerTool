@@ -156,10 +156,33 @@ export const varianceLogs = pgTable("variance_logs", {
 
 // Define insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true });
-export const insertProjectSchema = createInsertSchema(projects).omit({ id: true, createdAt: true, updatedAt: true });
-export const insertPhaseSchema = createInsertSchema(phases).omit({ id: true });
+// Create base schema then modify it to handle date strings
+const baseProjectSchema = createInsertSchema(projects).omit({ id: true, createdAt: true, updatedAt: true });
+
+// Extend with custom date handling
+export const insertProjectSchema = baseProjectSchema.extend({
+  startDate: z.coerce.date(),
+  endDate: z.coerce.date()
+});
+// Create base phase schema then modify for date handling
+const basePhaseSchema = createInsertSchema(phases).omit({ id: true });
+
+// Extend with custom date handling
+export const insertPhaseSchema = basePhaseSchema.extend({
+  startDate: z.coerce.date(),
+  endDate: z.coerce.date()
+});
 export const insertTradeSchema = createInsertSchema(trades).omit({ id: true });
-export const insertTaskSchema = createInsertSchema(tasks).omit({ id: true, createdAt: true, updatedAt: true });
+// Create base task schema
+const baseTaskSchema = createInsertSchema(tasks).omit({ id: true, createdAt: true, updatedAt: true });
+
+// Extend with custom date handling
+export const insertTaskSchema = baseTaskSchema.extend({
+  plannedStartDate: z.coerce.date(),
+  plannedEndDate: z.coerce.date(),
+  actualStartDate: z.coerce.date().optional(),
+  actualEndDate: z.coerce.date().optional()
+});
 export const insertTaskDependencySchema = createInsertSchema(taskDependencies).omit({ id: true });
 export const insertMakeReadyProcessTypeSchema = createInsertSchema(makeReadyProcessTypes).omit({ id: true });
 export const insertMakeReadyWorkflowSchema = createInsertSchema(makeReadyWorkflows).omit({ id: true, createdAt: true, updatedAt: true });
