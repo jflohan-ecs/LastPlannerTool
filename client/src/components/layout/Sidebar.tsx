@@ -72,9 +72,9 @@ export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onL
       >
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-slate-700">
-          <div className="w-40">
+          <div className="w-40 bg-white rounded p-1">
             <img 
-              src="/src/assets/effectus-logo.svg" 
+              src="/effectus-logo.jpg" 
               alt="Effectus" 
               className="w-full h-auto"
             />
