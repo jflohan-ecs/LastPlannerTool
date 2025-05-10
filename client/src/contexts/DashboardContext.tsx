@@ -45,8 +45,24 @@ const defaultWidgets: WidgetConfig[] = [
     id: 'readiness-table',
     type: 'readiness-table',
     title: 'Make-Ready Status',
-    size: 'large',
+    size: 'medium',
     position: { x: 0, y: 1 },
+    visible: true,
+  },
+  {
+    id: 'constraints-summary',
+    type: 'constraints-summary',
+    title: 'Constraints Summary',
+    size: 'medium',
+    position: { x: 1, y: 1 },
+    visible: true,
+  },
+  {
+    id: 'performance-metrics',
+    type: 'performance-metrics',
+    title: 'Performance Metrics',
+    size: 'small',
+    position: { x: 0, y: 2 },
     visible: true,
   },
 ];
@@ -171,6 +187,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setExpandedWidgets([]);
     localStorage.removeItem('dashboard-widgets');
   };
+
+  // Make this function available in the browser console for development/testing
+  if (typeof window !== 'undefined') {
+    (window as any).resetDashboard = resetDashboard;
+  }
 
   return (
     <DashboardContext.Provider
