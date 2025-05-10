@@ -157,6 +157,7 @@ export class MemStorage implements IStorage {
     this.commitments = new Map();
     this.varianceLogs = new Map();
     this.projectMembers = new Map();
+    this.milestones = new Map();
     
     this.userIdCounter = 1;
     this.projectIdCounter = 1;
@@ -171,6 +172,7 @@ export class MemStorage implements IStorage {
     this.commitmentIdCounter = 1;
     this.varianceLogIdCounter = 1;
     this.projectMemberIdCounter = 1;
+    this.milestoneIdCounter = 1;
     
     // Initialize default process types
     this.seedInitialData();
@@ -564,6 +566,52 @@ export class MemStorage implements IStorage {
     const log: VarianceLog = { ...insertLog, id, createdAt: now };
     this.varianceLogs.set(id, log);
     return log;
+  }
+  
+  // Milestone Methods
+  async getMilestones(projectId: number): Promise<Milestone[]> {
+    return Array.from(this.milestones.values())
+      .filter(milestone => milestone.projectId === projectId);
+  }
+  
+  async getMilestone(id: number): Promise<Milestone | undefined> {
+    return this.milestones.get(id);
+  }
+  
+  async createMilestone(insertMilestone: InsertMilestone): Promise<Milestone> {
+    const id = this.milestoneIdCounter++;
+    const now = new Date();
+    
+    const milestone: Milestone = {
+      ...insertMilestone,
+      id,
+      createdAt: now,
+      updatedAt: now
+    };
+    
+    this.milestones.set(id, milestone);
+    return milestone;
+  }
+  
+  async updateMilestone(id: number, milestone: Partial<InsertMilestone>): Promise<Milestone | undefined> {
+    const existingMilestone = this.milestones.get(id);
+    
+    if (!existingMilestone) {
+      return undefined;
+    }
+    
+    const updatedMilestone: Milestone = {
+      ...existingMilestone,
+      ...milestone,
+      updatedAt: new Date()
+    };
+    
+    this.milestones.set(id, updatedMilestone);
+    return updatedMilestone;
+  }
+  
+  async deleteMilestone(id: number): Promise<boolean> {
+    return this.milestones.delete(id);
   }
 }
 

@@ -12,7 +12,8 @@ import {
   MakeReadyChecklist, InsertMakeReadyChecklist, makeReadyChecklist,
   Constraint, InsertConstraint, constraints,
   Commitment, InsertCommitment, commitments,
-  VarianceLog, InsertVarianceLog, varianceLogs
+  VarianceLog, InsertVarianceLog, varianceLogs,
+  Milestone, InsertMilestone, milestones
 } from '@shared/schema';
 import { eq, and, between } from 'drizzle-orm';
 
@@ -304,5 +305,43 @@ export class DatabaseStorage implements IStorage {
       .values(log)
       .returning();
     return createdLog;
+  }
+  
+  // Milestones
+  async getMilestones(projectId: number): Promise<Milestone[]> {
+    return await db
+      .select()
+      .from(milestones)
+      .where(eq(milestones.projectId, projectId));
+  }
+  
+  async getMilestone(id: number): Promise<Milestone | undefined> {
+    const [milestone] = await db
+      .select()
+      .from(milestones)
+      .where(eq(milestones.id, id));
+    return milestone;
+  }
+  
+  async createMilestone(milestone: InsertMilestone): Promise<Milestone> {
+    const [createdMilestone] = await db
+      .insert(milestones)
+      .values(milestone)
+      .returning();
+    return createdMilestone;
+  }
+  
+  async updateMilestone(id: number, milestone: Partial<InsertMilestone>): Promise<Milestone | undefined> {
+    const [updatedMilestone] = await db
+      .update(milestones)
+      .set(milestone)
+      .where(eq(milestones.id, id))
+      .returning();
+    return updatedMilestone;
+  }
+  
+  async deleteMilestone(id: number): Promise<boolean> {
+    await db.delete(milestones).where(eq(milestones.id, id));
+    return true;
   }
 }
