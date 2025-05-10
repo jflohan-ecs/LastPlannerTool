@@ -55,19 +55,19 @@ export default function Header({ toggleSidebar, projectName, projectStatus, user
             >
               <span className="material-icons">menu</span>
             </button>
-            {/* Only show project info when on a specific project page */}
+            {/* Always show LastPlanner title */}
+            <h2 className="text-xl font-semibold text-slate-800">LastPlanner</h2>
+
+            {/* Show project info when on a specific project page */}
             {location && location.startsWith('/project/') && (
-              <>
-                <h2 className="text-lg font-semibold truncate max-w-[150px] md:max-w-full">{projectName}</h2>
-                <span className={`
-                  text-xs font-medium px-2.5 py-0.5 rounded whitespace-nowrap
-                  ${projectStatus === 'Active' ? 'bg-green-100 text-green-800' : 
-                    projectStatus === 'At Risk' ? 'bg-amber-100 text-amber-800' : 
-                    'bg-red-100 text-red-800'}
-                `}>
-                  {projectStatus}
-                </span>
-              </>
+              <span className={`
+                ml-2 text-xs font-medium px-2.5 py-0.5 rounded whitespace-nowrap
+                ${projectStatus === 'Active' ? 'bg-green-100 text-green-800' : 
+                  projectStatus === 'At Risk' ? 'bg-amber-100 text-amber-800' : 
+                  'bg-red-100 text-red-800'}
+              `}>
+                {projectStatus}
+              </span>
             )}
           </div>
           

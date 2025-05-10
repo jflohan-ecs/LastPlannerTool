@@ -72,7 +72,13 @@ export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onL
       >
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-slate-700">
-          <h1 className="text-xl font-bold">ECS LastPlanner</h1>
+          <div className="w-40">
+            <img 
+              src="/src/assets/effectus-logo.svg" 
+              alt="Effectus" 
+              className="w-full h-auto"
+            />
+          </div>
           <button 
             onClick={toggleSidebar}
             className="p-2 rounded hover:bg-slate-700 md:hidden"
