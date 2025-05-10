@@ -30,184 +30,123 @@ export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onL
 
   // AI features navigation items
   const aiNavigationItems = [
-    { 
-      path: "/ai/constraint-prediction", 
-      label: "Constraint Prediction", 
-      icon: "psychology" 
-    },
-    { 
-      path: "/ai/risk-analysis", 
-      label: "Risk Analysis", 
-      icon: "analytics" 
-    },
+    { path: "/ai/constraint-prediction", label: "Constraint Prediction", icon: "psychology" },
+    { path: "/ai/risk-analysis", label: "Risk Analysis", icon: "analytics" },
   ];
 
-  // Close sidebar when clicking outside on mobile
+  // Handle click outside to close sidebar on mobile
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        isOpen && 
-        sidebarRef.current && 
-        !sidebarRef.current.contains(event.target as Node) && 
-        window.innerWidth < 768
-      ) {
-        toggleSidebar();
+    const handleClickOutside = (e: MouseEvent) => {
+      if (sidebarRef.current && !sidebarRef.current.contains(e.target as Node) && window.innerWidth < 768) {
+        if (isOpen) toggleSidebar();
       }
-    }
+    };
 
     document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isOpen, toggleSidebar]);
-  
-  // Setup simple swipe detection instead of using complex gesture library
-  // which might be causing rendering issues
-  useEffect(() => {
-    let touchStartX = 0;
-    let touchEndX = 0;
-    
-    const handleTouchStart = (e: TouchEvent) => {
-      touchStartX = e.touches[0].clientX;
-    };
-    
-    const handleTouchMove = (e: TouchEvent) => {
-      touchEndX = e.touches[0].clientX;
-    };
-    
-    const handleTouchEnd = () => {
-      if (window.innerWidth >= 768) return;
-      
-      const swipeDistance = touchEndX - touchStartX;
-      const minSwipeDistance = 50;
-      
-      // Swipe right to open
-      if (swipeDistance > minSwipeDistance && !isOpen) {
-        toggleSidebar();
-      }
-      
-      // Swipe left to close
-      if (swipeDistance < -minSwipeDistance && isOpen) {
-        toggleSidebar();
-      }
-    };
-    
-    // Only apply touch handlers on mobile
-    if (window.innerWidth < 768) {
-      document.addEventListener('touchstart', handleTouchStart);
-      document.addEventListener('touchmove', handleTouchMove);
-      document.addEventListener('touchend', handleTouchEnd);
-      
-      return () => {
-        document.removeEventListener('touchstart', handleTouchStart);
-        document.removeEventListener('touchmove', handleTouchMove);
-        document.removeEventListener('touchend', handleTouchEnd);
-      };
-    }
-  }, [isOpen, toggleSidebar]);
+
+  // Sidebar mobile class that shows/hides based on isOpen state
+  const sidebarMobileClass = isOpen 
+    ? "translate-x-0" 
+    : "-translate-x-full";
 
   return (
     <>
-      {/* Overlay for mobile */}
+      {/* Mobile backdrop overlay */}
       {isOpen && (
         <div 
-          className="fixed inset-0 bg-black bg-opacity-50 z-20 md:hidden"
+          className="fixed inset-0 bg-black/50 z-20 md:hidden" 
           onClick={toggleSidebar}
         />
       )}
-      
-      <aside 
+
+      {/* Main sidebar */}
+      <div 
         ref={sidebarRef}
         className={`
-          bg-slate-800 text-white w-full max-w-[280px] md:w-72 fixed md:static h-full z-30
-          transition-transform duration-300 ease-in-out overflow-y-auto shadow-lg
-          ${isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
+          fixed top-0 left-0 bottom-0 w-64 bg-slate-800 text-white z-30
+          transform transition-transform duration-300 ease-in-out md:translate-x-0 ${sidebarMobileClass}
+          overflow-y-auto shadow-xl
         `}
       >
-        <div className="sticky top-0 bg-slate-800 z-10 px-6 py-4 flex items-center justify-between md:justify-center border-b border-slate-700">
-          <h1 className="text-2xl font-bold tracking-tight">LastPlanner</h1>
+        {/* Header */}
+        <div className="flex items-center justify-between p-4 border-b border-slate-700">
+          <h1 className="text-xl font-bold">LastPlanner</h1>
           <button 
-            className="md:hidden text-white p-2 rounded-full hover:bg-slate-700"
             onClick={toggleSidebar}
-            aria-label="Close menu"
+            className="p-2 rounded hover:bg-slate-700 md:hidden"
           >
             <span className="material-icons">close</span>
           </button>
         </div>
-        
-        <div className="px-6 py-4">
-          <div className="flex items-center space-x-2 bg-slate-700 rounded-md p-3">
+
+        {/* User profile */}
+        <div className="p-4">
+          <div className="flex items-center space-x-3 p-2 bg-slate-700 rounded">
             <span className="material-icons">person</span>
-            <span className="font-medium">{userName}</span>
+            <span>{userName}</span>
           </div>
         </div>
 
-        <nav className="px-6 py-2 pb-20">
+        {/* Navigation */}
+        <nav className="p-4">
           <ul className="space-y-1">
             {navigationItems.map((item) => (
               <li key={item.path}>
-                <Link 
-                  href={item.path} 
-                  onClick={() => toggleSidebar()}
+                <Link
+                  href={item.path}
+                  onClick={() => window.innerWidth < 768 && toggleSidebar()}
                   className={`
-                    flex items-center space-x-3 p-3 rounded-md transition-colors
-                    active:bg-slate-600 touch-manipulation
-                    ${location === item.path 
-                      ? 'bg-slate-700' 
-                      : 'hover:bg-slate-700'
-                    }
+                    flex items-center space-x-3 px-3 py-2 rounded-md
+                    ${location === item.path ? 'bg-slate-700' : 'hover:bg-slate-700'}
                   `}
                 >
                   <span className="material-icons">{item.icon}</span>
-                  <span className="font-medium">{item.label}</span>
+                  <span>{item.label}</span>
                 </Link>
               </li>
             ))}
-            
-            {/* AI Features Section */}
-            <li className="pt-5 mt-3 border-t border-slate-700">
-              <div className="px-3 mb-2">
-                <span className="text-sm uppercase font-semibold text-slate-300">AI Features</span>
-              </div>
-              <ul className="space-y-1 mt-2">
+
+            {/* AI Features section */}
+            <li className="pt-4 mt-4 border-t border-slate-700">
+              <span className="px-3 text-xs font-semibold uppercase text-slate-400">
+                AI Features
+              </span>
+              <ul className="mt-2 space-y-1">
                 {aiNavigationItems.map((item) => (
                   <li key={item.path}>
-                    <Link 
-                      href={item.path} 
-                      onClick={() => toggleSidebar()}
+                    <Link
+                      href={item.path}
+                      onClick={() => window.innerWidth < 768 && toggleSidebar()}
                       className={`
-                        flex items-center space-x-3 p-3 rounded-md transition-colors
-                        active:bg-slate-600 touch-manipulation
-                        ${location === item.path 
-                          ? 'bg-slate-700' 
-                          : 'hover:bg-slate-700'
-                        }
+                        flex items-center space-x-3 px-3 py-2 rounded-md
+                        ${location === item.path ? 'bg-slate-700' : 'hover:bg-slate-700'}
                       `}
                     >
                       <span className="material-icons">{item.icon}</span>
-                      <span className="font-medium">{item.label}</span>
+                      <span>{item.label}</span>
                     </Link>
                   </li>
                 ))}
               </ul>
             </li>
-            
+
             {/* Logout button */}
             {onLogout && (
-              <li className="pt-5 mt-3 border-t border-slate-700">
-                <button 
-                  onClick={onLogout} 
-                  className="w-full flex items-center space-x-3 p-3 rounded-md hover:bg-slate-700 
-                    active:bg-slate-600 transition-colors touch-manipulation"
+              <li className="pt-4 mt-4 border-t border-slate-700">
+                <button
+                  onClick={onLogout}
+                  className="w-full flex items-center space-x-3 px-3 py-2 rounded-md hover:bg-slate-700"
                 >
                   <span className="material-icons">logout</span>
-                  <span className="font-medium">Logout</span>
+                  <span>Logout</span>
                 </button>
               </li>
             )}
           </ul>
         </nav>
-      </aside>
+      </div>
     </>
   );
 }

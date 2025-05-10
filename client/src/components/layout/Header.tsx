@@ -47,7 +47,7 @@ export default function Header({ toggleSidebar, projectName, projectStatus, user
         <div className="flex items-center justify-between p-4">
           <div className="flex items-center gap-2">
             <button 
-              className="md:hidden text-gray-600 p-1.5 rounded-full hover:bg-gray-100 active:bg-gray-200 touch-manipulation"
+              className="text-gray-600 p-1.5 rounded-full hover:bg-gray-100 active:bg-gray-200"
               onClick={toggleSidebar}
               aria-label="Menu"
             >

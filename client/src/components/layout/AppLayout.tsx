@@ -1,6 +1,7 @@
 import { ReactNode, useState, useEffect } from "react";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
+import { BottomNav } from "./BottomNav";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -9,13 +10,18 @@ interface AppLayoutProps {
 }
 
 export default function AppLayout({ children, user, onLogout }: AppLayoutProps) {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
-  // Check if device is mobile
+  // Check if device is mobile and set sidebar initial state
   useEffect(() => {
     const checkIsMobile = () => {
-      setIsMobile(window.innerWidth < 768);
+      const mobile = window.innerWidth < 768;
+      setIsMobile(mobile);
+      // On desktop, sidebar is open by default
+      if (!mobile && !isSidebarOpen) {
+        setIsSidebarOpen(true);
+      }
     };
     
     // Initial check
@@ -28,18 +34,20 @@ export default function AppLayout({ children, user, onLogout }: AppLayoutProps) 
     return () => {
       window.removeEventListener('resize', checkIsMobile);
     };
-  }, []);
+  }, [isSidebarOpen]);
+
+  // Toggle sidebar state
+  const toggleSidebar = () => {
+    setIsSidebarOpen(prev => !prev);
+  };
 
   if (!user) {
     return null;
   }
 
-  const toggleSidebar = () => {
-    setIsSidebarOpen(!isSidebarOpen);
-  };
-
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-gray-100">
+    <div className="flex flex-col min-h-screen bg-gray-100">
+      {/* Sidebar */}
       <Sidebar 
         isOpen={isSidebarOpen} 
         toggleSidebar={toggleSidebar} 
@@ -47,7 +55,8 @@ export default function AppLayout({ children, user, onLogout }: AppLayoutProps) 
         onLogout={onLogout}
       />
       
-      <main className={`flex-grow transition-all duration-300 ${isSidebarOpen ? 'md:ml-72' : 'ml-0'}`}>
+      {/* Main content */}
+      <div className="flex-1 md:ml-64 transition-all duration-300">
         <Header 
           toggleSidebar={toggleSidebar} 
           projectName="Central Tower Project"
@@ -55,46 +64,14 @@ export default function AppLayout({ children, user, onLogout }: AppLayoutProps) 
           userName={user.fullName}
           onLogout={onLogout}
         />
-        <div className="p-4 md:p-6 pb-20 md:pb-6 overflow-x-hidden">
-          {children}
-        </div>
         
-        {/* Mobile bottom navigation bar */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white flex justify-around items-center p-2 border-t border-gray-200 shadow-lg z-10">
-          <button 
-            onClick={toggleSidebar}
-            className="p-2 rounded-full hover:bg-gray-100 flex flex-col items-center"
-            aria-label="Menu"
-          >
-            <span className="material-icons">menu</span>
-            <span className="text-xs mt-1">Menu</span>
-          </button>
-          <a 
-            href="/" 
-            className="p-2 rounded-full hover:bg-gray-100 flex flex-col items-center"
-            aria-label="Dashboard"
-          >
-            <span className="material-icons">dashboard</span>
-            <span className="text-xs mt-1">Dashboard</span>
-          </a>
-          <a 
-            href="/tasks/prioritization" 
-            className="p-2 rounded-full hover:bg-gray-100 flex flex-col items-center"
-            aria-label="Tasks"
-          >
-            <span className="material-icons">drag_indicator</span>
-            <span className="text-xs mt-1">Tasks</span>
-          </a>
-          <a 
-            href="/constraints" 
-            className="p-2 rounded-full hover:bg-gray-100 flex flex-col items-center"
-            aria-label="Constraints"
-          >
-            <span className="material-icons">error_outline</span>
-            <span className="text-xs mt-1">Constraints</span>
-          </a>
-        </nav>
-      </main>
+        <main className="p-4 md:p-6 pb-20 md:pb-6">
+          {children}
+        </main>
+      </div>
+
+      {/* Mobile Navigation */}
+      <BottomNav />
     </div>
   );
 }
