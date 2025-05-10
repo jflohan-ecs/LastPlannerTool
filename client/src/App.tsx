@@ -5,6 +5,7 @@ import { ThemeProvider } from "./contexts/ThemeProvider";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/Dashboard";
 import Projects from "@/pages/Projects";
+import ProjectDetail from "@/pages/ProjectDetail";
 import MakeReady from "@/pages/MakeReady";
 import Constraints from "@/pages/Constraints";
 import Commitments from "@/pages/Commitments";
@@ -87,6 +88,7 @@ function App() {
               <Switch>
                 <Route path="/" component={Dashboard} />
                 <Route path="/projects" component={Projects} />
+                <Route path="/projects/:projectId" component={ProjectDetail} />
                 <Route path="/howitworks" component={HowItWorks} />
                 <Route path="/tasks/prioritization" component={TaskPrioritization} />
                 <Route path="/makeready" component={MakeReady} />
