@@ -1,6 +1,6 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'wouter';
+import { useLocation } from 'wouter';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -17,7 +17,7 @@ export const MilestoneAlerts: React.FC<MilestoneAlertsProps> = ({
   projectId, 
   maxAlerts = 3 
 }) => {
-  const [_, navigate] = useNavigate();
+  const [_, setLocation] = useLocation();
 
   // Fetch projects if no specific projectId is provided
   const { data: projects } = useQuery({
@@ -111,7 +111,7 @@ export const MilestoneAlerts: React.FC<MilestoneAlertsProps> = ({
   const alertMilestones = getAlertMilestones();
 
   const handleViewMilestone = (milestone: any) => {
-    navigate(`/projects/${milestone.projectId}/milestones`);
+    setLocation(`/projects/${milestone.projectId}/milestones`);
   };
 
   if (isLoading) {
@@ -207,7 +207,7 @@ export const MilestoneAlerts: React.FC<MilestoneAlertsProps> = ({
               <div className="text-center">
                 <Button 
                   variant="link" 
-                  onClick={() => navigate(projectId ? `/projects/${projectId}/milestones` : '/milestones')}
+                  onClick={() => setLocation(projectId ? `/projects/${projectId}/milestones` : '/milestones')}
                 >
                   View all alerts
                 </Button>
