@@ -14,10 +14,10 @@ export function BottomNav() {
   
   const navItems: NavItem[] = [
     { label: 'Dashboard', path: '/', icon: 'dashboard' },
-    { label: 'Tasks', path: '/tasks', icon: 'task' },
-    { label: 'Constraints', path: '/constraints', icon: 'warning_amber' },
-    { label: 'Make Ready', path: '/make-ready', icon: 'build' },
-    { label: 'Commitments', path: '/commitments', icon: 'calendar_today' },
+    { label: 'Projects', path: '/projects', icon: 'assignment' },
+    { label: 'Tasks', path: '/tasks/prioritization', icon: 'drag_indicator' },
+    { label: 'Constraints', path: '/constraints', icon: 'error_outline' },
+    { label: 'Commitments', path: '/commitments', icon: 'view_kanban' },
   ];
 
   return (

@@ -120,8 +120,8 @@ export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onL
         ref={sidebarRef}
         className={`
           bg-slate-800 text-white w-full max-w-[280px] md:w-72 fixed md:static h-full z-30
-          transition-transform duration-300 ease-in-out overflow-y-auto
-          translate-x-0 shadow-lg
+          transition-transform duration-300 ease-in-out overflow-y-auto shadow-lg
+          ${isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
         `}
       >
         <div className="sticky top-0 bg-slate-800 z-10 px-6 py-4 flex items-center justify-between md:justify-center border-b border-slate-700">

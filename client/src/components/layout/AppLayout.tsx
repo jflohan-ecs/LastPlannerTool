@@ -47,7 +47,7 @@ export default function AppLayout({ children, user, onLogout }: AppLayoutProps) 
         onLogout={onLogout}
       />
       
-      <main className="flex-grow transition-all duration-300 md:ml-72">
+      <main className={`flex-grow transition-all duration-300 ${isSidebarOpen ? 'md:ml-72' : 'ml-0'}`}>
         <Header 
           toggleSidebar={toggleSidebar} 
           projectName="Central Tower Project"
