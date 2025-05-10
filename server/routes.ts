@@ -126,7 +126,8 @@ import {
   insertConstraintSchema,
   insertCommitmentSchema,
   insertVarianceLogSchema,
-  insertTradeSchema
+  insertTradeSchema,
+  insertMilestoneSchema
 } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -652,6 +653,79 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ errors: error.format() });
       }
       return res.status(500).json({ message: "Failed to create variance log" });
+    }
+  });
+  
+  // Milestone routes
+  apiRouter.get("/projects/:projectId/milestones", async (req: Request, res: Response) => {
+    try {
+      const projectId = parseInt(req.params.projectId);
+      const milestones = await storage.getMilestones(projectId);
+      return res.status(200).json(milestones);
+    } catch (error) {
+      return res.status(500).json({ message: "Failed to fetch milestones" });
+    }
+  });
+  
+  apiRouter.get("/milestones/:id", async (req: Request, res: Response) => {
+    try {
+      const milestoneId = parseInt(req.params.id);
+      const milestone = await storage.getMilestone(milestoneId);
+      
+      if (!milestone) {
+        return res.status(404).json({ message: "Milestone not found" });
+      }
+      
+      return res.status(200).json(milestone);
+    } catch (error) {
+      return res.status(500).json({ message: "Failed to fetch milestone" });
+    }
+  });
+  
+  apiRouter.post("/milestones", async (req: Request, res: Response) => {
+    try {
+      const milestoneInput = insertMilestoneSchema.parse(req.body);
+      const milestone = await storage.createMilestone(milestoneInput);
+      return res.status(201).json(milestone);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.format() });
+      }
+      return res.status(500).json({ message: "Failed to create milestone" });
+    }
+  });
+  
+  apiRouter.put("/milestones/:id", async (req: Request, res: Response) => {
+    try {
+      const milestoneId = parseInt(req.params.id);
+      const milestoneInput = insertMilestoneSchema.partial().parse(req.body);
+      const updatedMilestone = await storage.updateMilestone(milestoneId, milestoneInput);
+      
+      if (!updatedMilestone) {
+        return res.status(404).json({ message: "Milestone not found" });
+      }
+      
+      return res.status(200).json(updatedMilestone);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.format() });
+      }
+      return res.status(500).json({ message: "Failed to update milestone" });
+    }
+  });
+  
+  apiRouter.delete("/milestones/:id", async (req: Request, res: Response) => {
+    try {
+      const milestoneId = parseInt(req.params.id);
+      const deleted = await storage.deleteMilestone(milestoneId);
+      
+      if (!deleted) {
+        return res.status(404).json({ message: "Milestone not found" });
+      }
+      
+      return res.status(204).end();
+    } catch (error) {
+      return res.status(500).json({ message: "Failed to delete milestone" });
     }
   });
   
