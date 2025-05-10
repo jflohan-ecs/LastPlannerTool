@@ -210,6 +210,11 @@ export default function Projects() {
     setLocation(`/projects/${id}`);
   };
   
+  // View project milestones
+  const viewProjectMilestones = (id: number) => {
+    setLocation(`/projects/${id}/milestones`);
+  };
+  
   // Get status badge color
   const getStatusColor = (status: string) => {
     const statusConfig = PROJECT_STATUSES.find(s => s.value === status);
