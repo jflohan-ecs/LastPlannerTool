@@ -41,8 +41,7 @@ export default function HowItWorks() {
           </CardHeader>
           <CardContent className="space-y-4">
             <p>
-              The Last Planner System was developed by Glenn Ballard and Greg Howell as part of Lean Construction.
-              It focuses on increasing work flow reliability and improving planning by involving those who will do the work
+              The Last Planner System focuses on increasing work flow reliability and improving planning by involving those who will do the work
               (the "last planners") in the planning process.
             </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 my-6">
