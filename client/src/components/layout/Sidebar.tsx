@@ -71,8 +71,8 @@ export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onL
         `}
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-slate-700">
-          <div className="w-40 bg-white rounded p-1">
+        <div className="flex flex-col items-center p-4 border-b border-slate-700">
+          <div className="w-full bg-white rounded p-2">
             <img 
               src="/effectus-logo.jpg" 
               alt="Effectus" 
@@ -81,7 +81,7 @@ export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onL
           </div>
           <button 
             onClick={toggleSidebar}
-            className="p-2 rounded hover:bg-slate-700 md:hidden"
+            className="mt-3 p-2 rounded hover:bg-slate-700 md:hidden"
           >
             <span className="material-icons">close</span>
           </button>
