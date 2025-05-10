@@ -9,6 +9,7 @@ import PerformanceMetrics from './PerformanceMetrics';
 import CommitmentsCalendar from './CommitmentsCalendar';
 import PPCMetricsChart from './PPCMetricsChart';
 import VarianceReasonsChart from './VarianceReasonsChart';
+import ProjectProgressChart from './ProjectProgressChart';
 
 type GridItemPosition = {
   x: number;
@@ -56,6 +57,8 @@ export default function DashboardGrid({ editable = false }: DashboardGridProps) 
         return <PPCMetricsChart />;
       case 'variance-reasons-chart':
         return <VarianceReasonsChart />;
+      case 'project-progress-chart':
+        return <ProjectProgressChart />;
       default:
         return <div className="text-center p-4 text-gray-500">Widget content not available</div>;
     }

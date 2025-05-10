@@ -34,11 +34,19 @@ const defaultWidgets: WidgetConfig[] = [
     visible: true,
   },
   {
+    id: 'project-progress-chart',
+    type: 'project-progress-chart',
+    title: 'Project Progress Timeline',
+    size: 'large',
+    position: { x: 1, y: 0 },
+    visible: true,
+  },
+  {
     id: 'ppc-metrics-chart',
     type: 'ppc-metrics-chart',
     title: 'PPC Metrics',
     size: 'large',
-    position: { x: 1, y: 0 },
+    position: { x: 0, y: 1 },
     visible: true,
   },
   {
@@ -46,7 +54,7 @@ const defaultWidgets: WidgetConfig[] = [
     type: 'variance-reasons-chart',
     title: 'Variance Reasons',
     size: 'large',
-    position: { x: 0, y: 1 },
+    position: { x: 1, y: 1 },
     visible: true,
   },
   {
@@ -54,7 +62,7 @@ const defaultWidgets: WidgetConfig[] = [
     type: 'process-flow',
     title: 'Process Flow',
     size: 'medium',
-    position: { x: 1, y: 1 },
+    position: { x: 0, y: 2 },
     visible: true,
   },
   {
@@ -62,7 +70,7 @@ const defaultWidgets: WidgetConfig[] = [
     type: 'readiness-table',
     title: 'Make-Ready Status',
     size: 'medium',
-    position: { x: 0, y: 2 },
+    position: { x: 1, y: 2 },
     visible: true,
   },
   {
@@ -70,7 +78,7 @@ const defaultWidgets: WidgetConfig[] = [
     type: 'constraints-summary',
     title: 'Constraints Summary',
     size: 'medium',
-    position: { x: 1, y: 2 },
+    position: { x: 0, y: 3 },
     visible: true,
   },
   {
@@ -78,7 +86,7 @@ const defaultWidgets: WidgetConfig[] = [
     type: 'performance-metrics',
     title: 'Performance Metrics',
     size: 'small',
-    position: { x: 0, y: 3 },
+    position: { x: 1, y: 3 },
     visible: true,
   },
 ];
@@ -89,6 +97,14 @@ const availableWidgetTypes: WidgetConfig[] = [
     type: 'project-summary',
     title: 'Project Summary',
     size: 'medium',
+    position: { x: 0, y: 0 },
+    visible: true,
+  },
+  {
+    id: 'project-progress-chart',
+    type: 'project-progress-chart',
+    title: 'Project Progress Timeline',
+    size: 'large',
     position: { x: 0, y: 0 },
     visible: true,
   },
