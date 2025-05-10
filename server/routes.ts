@@ -684,14 +684,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   apiRouter.post("/milestones", async (req: Request, res: Response) => {
     try {
+      console.log("Milestone creation request:", req.body);
       const milestoneInput = insertMilestoneSchema.parse(req.body);
+      console.log("Validated milestone input:", milestoneInput);
       const milestone = await storage.createMilestone(milestoneInput);
       return res.status(201).json(milestone);
     } catch (error) {
+      console.error("Error creating milestone:", error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ errors: error.format() });
       }
-      return res.status(500).json({ message: "Failed to create milestone" });
+      return res.status(500).json({ message: "Failed to create milestone", error: String(error) });
     }
   });
   
