@@ -12,6 +12,7 @@ import TaskPrioritization from "@/pages/TaskPrioritization";
 import ConstraintPrediction from "@/pages/ConstraintPrediction";
 import RiskAnalysis from "@/pages/RiskAnalysis";
 import HowItWorks from "@/pages/HowItWorks";
+import Milestones from "@/pages/Milestones";
 import Login from "@/pages/Login";
 import AppLayout from "@/components/layout/AppLayout";
 import { BottomNav } from "@/components/layout/BottomNav";
@@ -91,6 +92,8 @@ function App() {
                 <Route path="/makeready" component={MakeReady} />
                 <Route path="/constraints" component={Constraints} />
                 <Route path="/commitments" component={Commitments} />
+                <Route path="/milestones" component={Milestones} />
+                <Route path="/projects/:projectId/milestones" component={Milestones} />
                 <Route path="/ai/constraint-prediction" component={ConstraintPrediction} />
                 <Route path="/ai/risk-analysis" component={RiskAnalysis} />
                 <Route component={NotFound} />
