@@ -109,10 +109,7 @@ export default function Milestones() {
   // Create mutation
   const createMutation = useMutation({
     mutationFn: (newMilestone: MilestoneFormValues) => 
-      apiRequest('/api/milestones', {
-        method: 'POST',
-        body: JSON.stringify(newMilestone)
-      }),
+      apiRequest('POST', '/api/milestones', newMilestone),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/projects', parseInt(projectId), 'milestones'] });
       toast({
@@ -133,10 +130,7 @@ export default function Milestones() {
   // Update mutation
   const updateMutation = useMutation({
     mutationFn: (milestone: { id: number, data: Partial<MilestoneFormValues> }) => 
-      apiRequest(`/api/milestones/${milestone.id}`, {
-        method: 'PUT',
-        body: JSON.stringify(milestone.data)
-      }),
+      apiRequest('PUT', `/api/milestones/${milestone.id}`, milestone.data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/projects', parseInt(projectId), 'milestones'] });
       toast({
@@ -157,9 +151,7 @@ export default function Milestones() {
   // Delete mutation
   const deleteMutation = useMutation({
     mutationFn: (id: number) => 
-      apiRequest(`/api/milestones/${id}`, {
-        method: 'DELETE'
-      }),
+      apiRequest('DELETE', `/api/milestones/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/projects', parseInt(projectId), 'milestones'] });
       toast({
