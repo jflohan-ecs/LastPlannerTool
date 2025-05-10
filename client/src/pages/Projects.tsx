@@ -74,7 +74,11 @@ export default function Projects() {
   const { toast } = useToast();
   
   // Fetch projects
-  const { data: projects = [], isLoading } = useQuery<Project[]>({
+  const { 
+    data: projects = [], 
+    isLoading,
+    refetch  // Add explicit refetch function
+  } = useQuery<Project[]>({
     queryKey: ['/api/projects'],
   });
   
@@ -91,8 +95,9 @@ export default function Projects() {
       
       return apiRequest('POST', '/api/projects', project);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
+    onSuccess: async (data) => {
+      // Directly refetch instead of just invalidating
+      await refetch();
       setIsCreateDialogOpen(false);
       toast({
         title: 'Project created',
@@ -113,8 +118,9 @@ export default function Projects() {
     mutationFn: async (data: { id: number; project: Partial<Project> }) => {
       return apiRequest('PUT', `/api/projects/${data.id}`, data.project);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
+    onSuccess: async () => {
+      // Directly refetch instead of just invalidating
+      await refetch();
       setIsEditDialogOpen(false);
       setEditingProject(null);
       toast({
@@ -136,8 +142,9 @@ export default function Projects() {
     mutationFn: async (id: number) => {
       return apiRequest('DELETE', `/api/projects/${id}`);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
+    onSuccess: async () => {
+      // Directly refetch instead of just invalidating
+      await refetch();
       setIsDeleteDialogOpen(false);
       setDeletingProjectId(null);
       toast({
