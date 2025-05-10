@@ -59,8 +59,8 @@ export default function AppLayout({ children, user, onLogout }: AppLayoutProps) 
       <div className="flex-1 md:ml-64 transition-all duration-300">
         <Header 
           toggleSidebar={toggleSidebar} 
-          projectName="Central Tower Project"
-          projectStatus="Active"
+          projectName=""
+          projectStatus=""
           userName={user.fullName}
           onLogout={onLogout}
         />

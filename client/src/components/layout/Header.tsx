@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 
 interface HeaderProps {
   toggleSidebar: () => void;
@@ -11,6 +12,7 @@ interface HeaderProps {
 export default function Header({ toggleSidebar, projectName, projectStatus, userName, onLogout }: HeaderProps) {
   const [isMobile, setIsMobile] = useState(false);
   const [isSearchVisible, setIsSearchVisible] = useState(false);
+  const [location] = useLocation();
   
   // Check if device is mobile
   useEffect(() => {
@@ -53,15 +55,20 @@ export default function Header({ toggleSidebar, projectName, projectStatus, user
             >
               <span className="material-icons">menu</span>
             </button>
-            <h2 className="text-lg font-semibold truncate max-w-[150px] md:max-w-full">{projectName}</h2>
-            <span className={`
-              text-xs font-medium px-2.5 py-0.5 rounded whitespace-nowrap
-              ${projectStatus === 'Active' ? 'bg-green-100 text-green-800' : 
-                projectStatus === 'At Risk' ? 'bg-amber-100 text-amber-800' : 
-                'bg-red-100 text-red-800'}
-            `}>
-              {projectStatus}
-            </span>
+            {/* Only show project info when on a specific project page */}
+            {location && location.startsWith('/project/') && (
+              <>
+                <h2 className="text-lg font-semibold truncate max-w-[150px] md:max-w-full">{projectName}</h2>
+                <span className={`
+                  text-xs font-medium px-2.5 py-0.5 rounded whitespace-nowrap
+                  ${projectStatus === 'Active' ? 'bg-green-100 text-green-800' : 
+                    projectStatus === 'At Risk' ? 'bg-amber-100 text-amber-800' : 
+                    'bg-red-100 text-red-800'}
+                `}>
+                  {projectStatus}
+                </span>
+              </>
+            )}
           </div>
           
           <div className="flex items-center gap-2 md:gap-4">
