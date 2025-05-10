@@ -7,6 +7,8 @@ import ReadinessTable from './ReadinessTable';
 import ConstraintsSummary from './ConstraintsSummary';
 import PerformanceMetrics from './PerformanceMetrics';
 import CommitmentsCalendar from './CommitmentsCalendar';
+import PPCMetricsChart from './PPCMetricsChart';
+import VarianceReasonsChart from './VarianceReasonsChart';
 
 type GridItemPosition = {
   x: number;
@@ -50,6 +52,10 @@ export default function DashboardGrid({ editable = false }: DashboardGridProps) 
         return <CommitmentsCalendar />;
       case 'performance-metrics':
         return <PerformanceMetrics />;
+      case 'ppc-metrics-chart':
+        return <PPCMetricsChart />;
+      case 'variance-reasons-chart':
+        return <VarianceReasonsChart />;
       default:
         return <div className="text-center p-4 text-gray-500">Widget content not available</div>;
     }
