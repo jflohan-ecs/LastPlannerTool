@@ -34,11 +34,27 @@ const defaultWidgets: WidgetConfig[] = [
     visible: true,
   },
   {
+    id: 'ppc-metrics-chart',
+    type: 'ppc-metrics-chart',
+    title: 'PPC Metrics',
+    size: 'large',
+    position: { x: 1, y: 0 },
+    visible: true,
+  },
+  {
+    id: 'variance-reasons-chart',
+    type: 'variance-reasons-chart',
+    title: 'Variance Reasons',
+    size: 'large',
+    position: { x: 0, y: 1 },
+    visible: true,
+  },
+  {
     id: 'process-flow',
     type: 'process-flow',
     title: 'Process Flow',
     size: 'medium',
-    position: { x: 1, y: 0 },
+    position: { x: 1, y: 1 },
     visible: true,
   },
   {
@@ -46,7 +62,7 @@ const defaultWidgets: WidgetConfig[] = [
     type: 'readiness-table',
     title: 'Make-Ready Status',
     size: 'medium',
-    position: { x: 0, y: 1 },
+    position: { x: 0, y: 2 },
     visible: true,
   },
   {
@@ -54,7 +70,7 @@ const defaultWidgets: WidgetConfig[] = [
     type: 'constraints-summary',
     title: 'Constraints Summary',
     size: 'medium',
-    position: { x: 1, y: 1 },
+    position: { x: 1, y: 2 },
     visible: true,
   },
   {
@@ -62,7 +78,7 @@ const defaultWidgets: WidgetConfig[] = [
     type: 'performance-metrics',
     title: 'Performance Metrics',
     size: 'small',
-    position: { x: 0, y: 2 },
+    position: { x: 0, y: 3 },
     visible: true,
   },
 ];
