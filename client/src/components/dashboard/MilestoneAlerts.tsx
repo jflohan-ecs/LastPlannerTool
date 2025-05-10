@@ -22,7 +22,7 @@ export const MilestoneAlerts: React.FC<MilestoneAlertsProps> = ({
   // Fetch projects if no specific projectId is provided
   const { data: projects } = useQuery({
     queryKey: ['/api/projects'],
-    queryFn: () => apiRequest('/api/projects'),
+    queryFn: () => apiRequest('GET', '/api/projects').then(res => res.json()),
     enabled: !projectId
   });
 
@@ -30,9 +30,10 @@ export const MilestoneAlerts: React.FC<MilestoneAlertsProps> = ({
   const { data: milestones, isLoading, isError } = useQuery({
     queryKey: ['/api/projects', projectId, 'milestones-alerts'],
     queryFn: () => projectId 
-      ? apiRequest(`/api/projects/${projectId}/milestones`)
+      ? apiRequest('GET', `/api/projects/${projectId}/milestones`).then(res => res.json())
       : Promise.all((projects || []).map((project: any) => 
-          apiRequest(`/api/projects/${project.id}/milestones`)
+          apiRequest('GET', `/api/projects/${project.id}/milestones`)
+            .then(res => res.json())
             .then(data => data.map((milestone: any) => ({
               ...milestone,
               projectName: project.name,

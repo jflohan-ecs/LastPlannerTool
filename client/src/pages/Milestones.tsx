@@ -95,14 +95,14 @@ export default function Milestones() {
   // Get project details
   const { data: project } = useQuery({
     queryKey: ['/api/projects', parseInt(projectId)],
-    queryFn: () => apiRequest(`/api/projects/${projectId}`),
+    queryFn: () => apiRequest('GET', `/api/projects/${projectId}`).then(res => res.json()),
     enabled: !!projectId
   });
 
   // Get milestones for the project
   const { data: milestones, isLoading } = useQuery({
     queryKey: ['/api/projects', parseInt(projectId), 'milestones'],
-    queryFn: () => apiRequest(`/api/projects/${projectId}/milestones`),
+    queryFn: () => apiRequest('GET', `/api/projects/${projectId}/milestones`).then(res => res.json()),
     enabled: !!projectId
   });
 

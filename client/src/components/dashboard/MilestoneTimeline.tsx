@@ -35,14 +35,14 @@ export const MilestoneTimeline: React.FC<MilestoneTimelineProps> = ({ projectId 
   // Get project details if projectId is provided
   const { data: project } = useQuery({
     queryKey: ['/api/projects', projectId],
-    queryFn: () => apiRequest(`/api/projects/${projectId}`),
+    queryFn: () => apiRequest('GET', `/api/projects/${projectId}`).then(res => res.json()),
     enabled: !!projectId
   });
 
   // If no projectId is specified, get all projects
   const { data: projects } = useQuery({
     queryKey: ['/api/projects'],
-    queryFn: () => apiRequest('/api/projects'),
+    queryFn: () => apiRequest('GET', '/api/projects').then(res => res.json()),
     enabled: !projectId
   });
 
@@ -50,9 +50,10 @@ export const MilestoneTimeline: React.FC<MilestoneTimelineProps> = ({ projectId 
   const { data: milestones, isLoading, isError } = useQuery({
     queryKey: ['/api/projects', projectId, 'milestones'],
     queryFn: () => projectId 
-      ? apiRequest(`/api/projects/${projectId}/milestones`)
+      ? apiRequest('GET', `/api/projects/${projectId}/milestones`).then(res => res.json())
       : Promise.all((projects || []).slice(0, 3).map((project: any) => 
-          apiRequest(`/api/projects/${project.id}/milestones`)
+          apiRequest('GET', `/api/projects/${project.id}/milestones`)
+            .then(res => res.json())
             .then(data => data.map((milestone: any) => ({
               ...milestone,
               projectName: project.name
