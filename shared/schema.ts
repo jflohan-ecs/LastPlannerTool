@@ -371,3 +371,10 @@ export const varianceLogsRelations = relations(varianceLogs, ({ one }) => ({
     references: [tasks.id]
   })
 }));
+
+export const milestonesRelations = relations(milestones, ({ one }) => ({
+  project: one(projects, {
+    fields: [milestones.projectId],
+    references: [projects.id]
+  })
+}));

@@ -12,6 +12,7 @@ import {
   taskDependencies,
   trades,
   projectMembers,
+  milestones,
   type User,
   type InsertUser,
   type Project,
@@ -35,7 +36,9 @@ import {
   type TaskDependency,
   type InsertTaskDependency,
   type Trade,
-  type InsertTrade
+  type InsertTrade,
+  type Milestone,
+  type InsertMilestone
 } from "@shared/schema";
 
 export interface IStorage {
@@ -100,6 +103,13 @@ export interface IStorage {
   // Variance Logs
   getVarianceLogsByTask(taskId: number): Promise<VarianceLog[]>;
   createVarianceLog(log: InsertVarianceLog): Promise<VarianceLog>;
+  
+  // Milestones
+  getMilestones(projectId: number): Promise<Milestone[]>;
+  getMilestone(id: number): Promise<Milestone | undefined>;
+  createMilestone(milestone: InsertMilestone): Promise<Milestone>;
+  updateMilestone(id: number, milestone: Partial<InsertMilestone>): Promise<Milestone | undefined>;
+  deleteMilestone(id: number): Promise<boolean>;
 }
 
 export class MemStorage implements IStorage {
@@ -116,6 +126,7 @@ export class MemStorage implements IStorage {
   private commitments: Map<number, Commitment>;
   private varianceLogs: Map<number, VarianceLog>;
   private projectMembers: Map<number, any>;
+  private milestones: Map<number, Milestone>;
   
   private userIdCounter: number;
   private projectIdCounter: number;
@@ -130,6 +141,7 @@ export class MemStorage implements IStorage {
   private commitmentIdCounter: number;
   private varianceLogIdCounter: number;
   private projectMemberIdCounter: number;
+  private milestoneIdCounter: number;
 
   constructor() {
     this.users = new Map();
