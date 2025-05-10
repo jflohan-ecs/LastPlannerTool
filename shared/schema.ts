@@ -9,6 +9,7 @@ export const taskStatusEnum = pgEnum('task_status', ['planned', 'ready', 'in_pro
 export const constraintStatusEnum = pgEnum('constraint_status', ['blocked', 'in_progress', 'resolved']);
 export const constraintTypeEnum = pgEnum('constraint_type', ['labor', 'material', 'design', 'permit', 'predecessor', 'access', 'tools', 'environment', 'other']);
 export const readinessStatusEnum = pgEnum('readiness_status', ['not_ready', 'at_risk', 'ready']);
+export const milestoneStatusEnum = pgEnum('milestone_status', ['planned', 'in_progress', 'completed', 'delayed', 'at_risk']);
 
 // Users table
 export const users = pgTable("users", {
@@ -154,6 +155,20 @@ export const varianceLogs = pgTable("variance_logs", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Milestones table
+export const milestones = pgTable("milestones", {
+  id: serial("id").primaryKey(),
+  projectId: integer("project_id").notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  name: text("name").notNull(),
+  description: text("description"),
+  date: timestamp("date").notNull(),
+  status: milestoneStatusEnum("status").notNull().default("planned"),
+  color: text("color"),
+  priority: integer("priority").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Define insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true });
 // Create base schema then modify it to handle date strings
@@ -190,6 +205,14 @@ export const insertMakeReadyChecklistSchema = createInsertSchema(makeReadyCheckl
 export const insertConstraintSchema = createInsertSchema(constraints).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertCommitmentSchema = createInsertSchema(commitments).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertVarianceLogSchema = createInsertSchema(varianceLogs).omit({ id: true, createdAt: true });
+
+// Create base milestone schema
+const baseMilestoneSchema = createInsertSchema(milestones).omit({ id: true, createdAt: true, updatedAt: true });
+
+// Extend with custom date handling
+export const insertMilestoneSchema = baseMilestoneSchema.extend({
+  date: z.coerce.date()
+});
 
 // Define types
 export type User = typeof users.$inferSelect;
@@ -228,6 +251,9 @@ export type InsertCommitment = z.infer<typeof insertCommitmentSchema>;
 export type VarianceLog = typeof varianceLogs.$inferSelect;
 export type InsertVarianceLog = z.infer<typeof insertVarianceLogSchema>;
 
+export type Milestone = typeof milestones.$inferSelect;
+export type InsertMilestone = z.infer<typeof insertMilestoneSchema>;
+
 // Define relations
 export const usersRelations = relations(users, ({ many }) => ({
   projectMembers: many(projectMembers),
@@ -237,7 +263,8 @@ export const usersRelations = relations(users, ({ many }) => ({
 export const projectsRelations = relations(projects, ({ many }) => ({
   phases: many(phases),
   tasks: many(tasks),
-  projectMembers: many(projectMembers)
+  projectMembers: many(projectMembers),
+  milestones: many(milestones)
 }));
 
 export const projectMembersRelations = relations(projectMembers, ({ one }) => ({
