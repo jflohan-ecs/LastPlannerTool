@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'wouter';
+import { useLocation } from 'wouter';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { CalendarDays, AlertTriangle, CheckCircle2, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -30,7 +30,7 @@ const statusClasses = {
 
 export const MilestoneTimeline: React.FC<MilestoneTimelineProps> = ({ projectId }) => {
   const [displayCount, setDisplayCount] = useState(3);
-  const [_, navigate] = useNavigate();
+  const [_, setLocation] = useLocation();
 
   // Get project details if projectId is provided
   const { data: project } = useQuery({
@@ -98,9 +98,9 @@ export const MilestoneTimeline: React.FC<MilestoneTimelineProps> = ({ projectId 
 
   const handleViewAllClick = () => {
     if (projectId) {
-      navigate(`/projects/${projectId}/milestones`);
+      setLocation(`/projects/${projectId}/milestones`);
     } else {
-      navigate('/milestones');
+      setLocation('/milestones');
     }
   };
 

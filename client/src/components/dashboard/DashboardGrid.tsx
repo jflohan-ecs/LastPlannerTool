@@ -10,6 +10,8 @@ import CommitmentsCalendar from './CommitmentsCalendar';
 import PPCMetricsChart from './PPCMetricsChart';
 import VarianceReasonsChart from './VarianceReasonsChart';
 import ProjectProgressChart from './ProjectProgressChart';
+import { MilestoneTimeline } from './MilestoneTimeline';
+import { MilestoneAlerts } from './MilestoneAlerts';
 
 type GridItemPosition = {
   x: number;
@@ -59,6 +61,10 @@ export default function DashboardGrid({ editable = false }: DashboardGridProps) 
         return <VarianceReasonsChart />;
       case 'project-progress-chart':
         return <ProjectProgressChart />;
+      case 'milestone-timeline':
+        return <MilestoneTimeline projectId={widget.config?.projectId} />;
+      case 'milestone-alerts':
+        return <MilestoneAlerts projectId={widget.config?.projectId} maxAlerts={widget.config?.maxAlerts || 3} />;
       default:
         return <div className="text-center p-4 text-gray-500">Widget content not available</div>;
     }

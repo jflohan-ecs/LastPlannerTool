@@ -4,9 +4,14 @@ export interface WidgetConfig {
   id: string;
   type: string;
   title: string;
-  size: 'small' | 'medium' | 'large';
+  size: 'small' | 'medium' | 'large' | 'full';
   position: { x: number; y: number };
   visible: boolean;
+  config?: {
+    projectId?: number;
+    maxAlerts?: number;
+    [key: string]: any;
+  };
 }
 
 interface DashboardContextProps {
@@ -42,11 +47,34 @@ const defaultWidgets: WidgetConfig[] = [
     visible: true,
   },
   {
+    id: 'milestone-timeline',
+    type: 'milestone-timeline',
+    title: 'Milestone Timeline',
+    size: 'large',
+    position: { x: 0, y: 1 },
+    visible: true,
+    config: {
+      projectId: undefined,
+    }
+  },
+  {
+    id: 'milestone-alerts',
+    type: 'milestone-alerts',
+    title: 'Milestone Alerts',
+    size: 'medium',
+    position: { x: 1, y: 1 },
+    visible: true,
+    config: {
+      projectId: undefined,
+      maxAlerts: 3
+    }
+  },
+  {
     id: 'ppc-metrics-chart',
     type: 'ppc-metrics-chart',
     title: 'PPC Metrics',
     size: 'large',
-    position: { x: 0, y: 1 },
+    position: { x: 0, y: 2 },
     visible: true,
   },
   {
@@ -54,7 +82,7 @@ const defaultWidgets: WidgetConfig[] = [
     type: 'variance-reasons-chart',
     title: 'Variance Reasons',
     size: 'large',
-    position: { x: 1, y: 1 },
+    position: { x: 1, y: 2 },
     visible: true,
   },
   {
@@ -62,7 +90,7 @@ const defaultWidgets: WidgetConfig[] = [
     type: 'process-flow',
     title: 'Process Flow',
     size: 'medium',
-    position: { x: 0, y: 2 },
+    position: { x: 0, y: 3 },
     visible: true,
   },
   {
@@ -70,7 +98,7 @@ const defaultWidgets: WidgetConfig[] = [
     type: 'readiness-table',
     title: 'Make-Ready Status',
     size: 'medium',
-    position: { x: 1, y: 2 },
+    position: { x: 1, y: 3 },
     visible: true,
   },
   {
@@ -78,7 +106,7 @@ const defaultWidgets: WidgetConfig[] = [
     type: 'constraints-summary',
     title: 'Constraints Summary',
     size: 'medium',
-    position: { x: 0, y: 3 },
+    position: { x: 0, y: 4 },
     visible: true,
   },
   {
@@ -86,7 +114,7 @@ const defaultWidgets: WidgetConfig[] = [
     type: 'performance-metrics',
     title: 'Performance Metrics',
     size: 'small',
-    position: { x: 1, y: 3 },
+    position: { x: 1, y: 4 },
     visible: true,
   },
 ];
@@ -163,6 +191,29 @@ const availableWidgetTypes: WidgetConfig[] = [
     size: 'large',
     position: { x: 0, y: 0 },
     visible: true,
+  },
+  {
+    id: 'milestone-timeline',
+    type: 'milestone-timeline',
+    title: 'Milestone Timeline',
+    size: 'large',
+    position: { x: 0, y: 0 },
+    visible: true,
+    config: {
+      projectId: undefined,
+    }
+  },
+  {
+    id: 'milestone-alerts',
+    type: 'milestone-alerts',
+    title: 'Milestone Alerts',
+    size: 'medium',
+    position: { x: 0, y: 0 },
+    visible: true,
+    config: {
+      projectId: undefined,
+      maxAlerts: 3
+    }
   },
 ];
 
