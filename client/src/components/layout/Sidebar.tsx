@@ -15,6 +15,7 @@ export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onL
   // Main navigation items
   const navigationItems = [
     { path: "/", label: "Dashboard", icon: "dashboard" },
+    { path: "/howitworks", label: "How It Works", icon: "help_outline" },
     { path: "/projects", label: "Projects", icon: "assignment" },
     { path: "/milestones", label: "Milestones", icon: "timeline" },
     { path: "/pullplan", label: "Pull Plan", icon: "calendar_today" },

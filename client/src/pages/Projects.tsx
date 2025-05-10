@@ -23,7 +23,7 @@ import {
   Clock, 
   SlidersHorizontal 
 } from "lucide-react";
-import { useNavigate } from "wouter";
+import { useLocation } from "wouter";
 import { 
   Select,
   SelectContent,
@@ -61,7 +61,7 @@ const PROJECT_STATUSES = [
 ];
 
 export default function Projects() {
-  const navigate = useNavigate();
+  const [_, setLocation] = useLocation();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -74,7 +74,7 @@ export default function Projects() {
   const { toast } = useToast();
   
   // Fetch projects
-  const { data: projects = [], isLoading } = useQuery({
+  const { data: projects = [], isLoading } = useQuery<Project[]>({
     queryKey: ['/api/projects'],
   });
   
@@ -200,7 +200,7 @@ export default function Projects() {
   
   // View project details
   const viewProjectDetails = (id: number) => {
-    navigate(`/projects/${id}`);
+    setLocation(`/projects/${id}`);
   };
   
   // Get status badge color

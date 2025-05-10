@@ -11,6 +11,7 @@ import Commitments from "@/pages/Commitments";
 import TaskPrioritization from "@/pages/TaskPrioritization"; 
 import ConstraintPrediction from "@/pages/ConstraintPrediction";
 import RiskAnalysis from "@/pages/RiskAnalysis";
+import HowItWorks from "@/pages/HowItWorks";
 import Login from "@/pages/Login";
 import AppLayout from "@/components/layout/AppLayout";
 import { BottomNav } from "@/components/layout/BottomNav";
@@ -85,6 +86,7 @@ function App() {
               <Switch>
                 <Route path="/" component={Dashboard} />
                 <Route path="/projects" component={Projects} />
+                <Route path="/howitworks" component={HowItWorks} />
                 <Route path="/tasks/prioritization" component={TaskPrioritization} />
                 <Route path="/makeready" component={MakeReady} />
                 <Route path="/constraints" component={Constraints} />
