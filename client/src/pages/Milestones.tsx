@@ -83,7 +83,7 @@ const MilestoneStatusBadge = ({ status }: { status: string }) => {
 };
 
 export default function Milestones() {
-  const [location, navigate] = useLocation();
+  const [_, setLocation] = useLocation();
   const { projectId } = useParams<{ projectId: string }>();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -251,7 +251,7 @@ export default function Milestones() {
             <CardDescription>Please select a project to view its milestones</CardDescription>
           </CardHeader>
           <CardFooter>
-            <Button onClick={() => navigate('/projects')}>Go to Projects</Button>
+            <Button onClick={() => setLocation('/projects')}>Go to Projects</Button>
           </CardFooter>
         </Card>
       </div>
