@@ -393,6 +393,9 @@ export default function Projects() {
                         <Button variant="ghost" size="sm" onClick={() => viewProjectDetails(project.id)}>
                           <Eye className="h-4 w-4" />
                         </Button>
+                        <Button variant="ghost" size="sm" onClick={() => viewProjectMilestones(project.id)}>
+                          <Calendar className="h-4 w-4" />
+                        </Button>
                         <Button variant="ghost" size="sm" onClick={() => handleEdit(project)}>
                           <Edit className="h-4 w-4" />
                         </Button>
@@ -526,6 +529,17 @@ export default function Projects() {
                                 </TooltipTrigger>
                                 <TooltipContent>
                                   <p>View Project</p>
+                                </TooltipContent>
+                              </Tooltip>
+                              
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button variant="ghost" size="sm" onClick={() => viewProjectMilestones(project.id)}>
+                                    <Calendar className="h-4 w-4" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <p>View Milestones</p>
                                 </TooltipContent>
                               </Tooltip>
                               
