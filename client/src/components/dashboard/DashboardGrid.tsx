@@ -4,6 +4,9 @@ import Widget from './Widget';
 import ProjectSummaryCard from './ProjectSummaryCard';
 import ProcessFlowDiagram from './ProcessFlowDiagram';
 import ReadinessTable from './ReadinessTable';
+import ConstraintsSummary from './ConstraintsSummary';
+import PerformanceMetrics from './PerformanceMetrics';
+import CommitmentsCalendar from './CommitmentsCalendar';
 
 type GridItemPosition = {
   x: number;
@@ -42,11 +45,11 @@ export default function DashboardGrid({ editable = false }: DashboardGridProps) 
       case 'readiness-table':
         return <ReadinessTable />;
       case 'constraints-summary':
-        return <div className="text-center p-4 text-gray-500">Constraints Summary Widget</div>;
+        return <ConstraintsSummary />;
       case 'commitments-calendar':
-        return <div className="text-center p-4 text-gray-500">Commitments Calendar Widget</div>;
+        return <CommitmentsCalendar />;
       case 'performance-metrics':
-        return <div className="text-center p-4 text-gray-500">Performance Metrics Widget</div>;
+        return <PerformanceMetrics />;
       default:
         return <div className="text-center p-4 text-gray-500">Widget content not available</div>;
     }
@@ -135,14 +138,34 @@ export default function DashboardGrid({ editable = false }: DashboardGridProps) 
     });
   };
 
+  // State to track mobile view
+  const [isMobile, setIsMobile] = useState(false);
+
+  // Check if it's mobile view
+  useEffect(() => {
+    const checkIsMobile = () => {
+      setIsMobile(window.innerWidth < 768); // 768px is standard md breakpoint
+    };
+    
+    // Initial check
+    checkIsMobile();
+    
+    // Add event listener for window resize
+    window.addEventListener('resize', checkIsMobile);
+    
+    // Cleanup
+    return () => window.removeEventListener('resize', checkIsMobile);
+  }, []);
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
+    <div className={`grid grid-cols-1 ${isMobile ? '' : 'md:grid-cols-2'} gap-4 p-4`}>
       {widgets.map((widget) => {
         const isExpanded = expandedWidgets.includes(widget.id);
         const size = getWidgetSize(widget.size);
         
-        // Only apply these styles if the widget is not expanded
-        const gridSpan = !isExpanded ? {
+        // On mobile, all widgets take full width
+        // On desktop, apply grid span based on widget size (unless expanded)
+        const gridSpan = (!isExpanded && !isMobile) ? {
           gridColumn: `span ${size.cols}`,
           gridRow: `span ${size.rows}`,
         } : {};
@@ -174,15 +197,22 @@ export default function DashboardGrid({ editable = false }: DashboardGridProps) 
           onTouchEnd: handleDragEnd,
         } : {};
 
+        // On mobile, make widgets a bit more compact
+        const mobileClass = isMobile ? 'mb-4' : '';
+
         return (
           <div
             key={widget.id}
-            className={`relative ${isExpanded ? 'z-50' : ''}`}
+            className={`relative ${isExpanded ? 'z-50' : ''} ${mobileClass}`}
             style={{
               ...gridSpan,
               transform,
               zIndex: draggingWidget === widget.id ? 10 : 'auto',
               transition: draggingWidget === widget.id ? 'none' : 'all 0.2s ease',
+              // Adjust height on mobile for better proportions
+              minHeight: isMobile && !isExpanded ? 
+                (widget.size === 'small' ? '200px' : 
+                 widget.size === 'medium' ? '300px' : '400px') : undefined
             }}
             {...dragProps}
           >
