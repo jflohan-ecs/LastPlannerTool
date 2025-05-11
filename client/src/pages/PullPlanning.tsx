@@ -64,6 +64,7 @@ import {
   FileText,
   RotateCcw,
   X,
+  Eye,
 } from 'lucide-react';
 
 // DnD components
