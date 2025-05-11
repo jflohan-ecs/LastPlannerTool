@@ -12,6 +12,7 @@ import VarianceReasonsChart from './VarianceReasonsChart';
 import ProjectProgressChart from './ProjectProgressChart';
 import { MilestoneTimeline } from './MilestoneTimeline';
 import { MilestoneAlerts } from './MilestoneAlerts';
+import RecentActivityWidget from './RecentActivityWidget';
 
 type GridItemPosition = {
   x: number;
@@ -70,6 +71,8 @@ export default function DashboardGrid({ editable = false }: DashboardGridProps) 
         return <MilestoneTimeline projectId={widget.config?.projectId} />;
       case 'milestone-alerts':
         return <MilestoneAlerts projectId={widget.config?.projectId} maxAlerts={widget.config?.maxAlerts || 3} />;
+      case 'recent-activity':
+        return <RecentActivityWidget />;
       default:
         return <div className="text-center p-4 text-gray-500">Widget content not available</div>;
     }

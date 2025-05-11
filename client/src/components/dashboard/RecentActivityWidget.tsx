@@ -339,7 +339,7 @@ export default function RecentActivityWidget() {
   const getActivityBadge = (activity: ActivityItem) => {
     if (activity.action === 'completed') return <Badge variant="success">Completed</Badge>;
     if (activity.action === 'overdue') return <Badge variant="destructive">Overdue</Badge>;
-    if (activity.action === 'at_risk') return <Badge variant="warning">At Risk</Badge>;
+    if (activity.action === 'at_risk') return <Badge variant="outline" className="border-amber-500 text-amber-500">At Risk</Badge>;
     if (activity.action === 'due_soon') return <Badge variant="outline">Coming Up</Badge>;
     if (activity.action === 'created') return <Badge variant="default">New</Badge>;
     if (activity.action === 'updated') return <Badge variant="secondary">Updated</Badge>;

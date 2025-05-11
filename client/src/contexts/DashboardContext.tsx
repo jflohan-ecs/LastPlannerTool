@@ -189,6 +189,14 @@ const defaultWidgets: WidgetConfig[] = [
       colorScheme: 'default'
     },
   },
+  {
+    id: 'recent-activity',
+    type: 'recent-activity',
+    title: 'Recent Activity',
+    size: 'medium',
+    position: { x: 0, y: 5 },
+    visible: true,
+  },
 ];
 
 const availableWidgetTypes: WidgetConfig[] = [
@@ -357,6 +365,19 @@ const availableWidgetTypes: WidgetConfig[] = [
     config: {
       projectId: undefined,
       maxAlerts: 3
+    }
+  },
+  {
+    id: 'recent-activity',
+    type: 'recent-activity',
+    title: 'Recent Activity',
+    size: 'medium',
+    position: { x: 0, y: 0 },
+    visible: true,
+    config: {
+      maxItems: 10,
+      filterByType: [],
+      showAll: true
     }
   },
 ];
