@@ -40,7 +40,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { format, parse } from 'date-fns';
+import { parse } from 'date-fns';
+import { formatDate, formatDateWithMonth, formatDateFull, formatDateForInput } from '@/utils/dateFormatters';
 import { CalendarIcon, Plus, Pencil, Trash2, Upload, Download, FileSpreadsheet, AlertCircle, GripVertical } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -143,7 +144,7 @@ const SortableMilestoneRow = ({ milestone, onEdit, onDelete, id }: SortableMiles
         </Button>
       </TableCell>
       <TableCell className="font-medium">{milestone.name}</TableCell>
-      <TableCell>{milestone.date ? format(new Date(milestone.date), 'PPP') : 'Not set'}</TableCell>
+      <TableCell>{milestone.date ? formatDateWithMonth(new Date(milestone.date)) : 'Not set'}</TableCell>
       <TableCell>
         <MilestoneStatusBadge status={milestone.status} />
       </TableCell>

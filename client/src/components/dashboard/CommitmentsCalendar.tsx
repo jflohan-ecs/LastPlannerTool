@@ -160,7 +160,7 @@ export default function CommitmentsCalendar() {
               className={`border rounded-lg ${isToday ? 'border-blue-300 bg-blue-50' : 'border-gray-200'}`}
             >
               <div className={`text-center py-1 px-2 text-sm font-medium border-b ${isToday ? 'bg-blue-100 border-blue-300 text-blue-800' : 'bg-gray-50 border-gray-200 text-gray-800'}`}>
-                {format(day, 'E, MMM d')}
+                {formatWeekdayShort(day)}
               </div>
               
               <div className="p-2 space-y-2 max-h-48 overflow-y-auto">
