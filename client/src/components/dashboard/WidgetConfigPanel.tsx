@@ -83,6 +83,12 @@ export default function WidgetConfigPanel({ widget, onClose }: WidgetConfigPanel
       showLabels: widget.config?.showLabels !== undefined ? widget.config?.showLabels : true,
       colorScheme: widget.config?.colorScheme || 'default',
       dataRange: widget.config?.dataRange || 'month',
+      showLegend: widget.config?.showLegend !== undefined ? widget.config?.showLegend : true,
+      displayMode: widget.config?.displayMode || 'chart',
+      detailLevel: widget.config?.detailLevel || 'medium',
+      sortBy: widget.config?.sortBy || 'date',
+      sortOrder: widget.config?.sortOrder || 'desc',
+      alertThreshold: widget.config?.alertThreshold || 80,
     }
   });
 
@@ -100,6 +106,12 @@ export default function WidgetConfigPanel({ widget, onClose }: WidgetConfigPanel
         showLabels: data.showLabels,
         colorScheme: data.colorScheme,
         dataRange: data.dataRange,
+        showLegend: data.showLegend,
+        displayMode: data.displayMode,
+        detailLevel: data.detailLevel,
+        sortBy: data.sortBy,
+        sortOrder: data.sortOrder,
+        alertThreshold: data.alertThreshold,
       }
     });
     
@@ -110,6 +122,157 @@ export default function WidgetConfigPanel({ widget, onClose }: WidgetConfigPanel
   const renderWidgetSpecificFields = () => {
     switch (widget.type) {
       case 'milestone-timeline':
+        return (
+          <>
+            <FormField
+              control={form.control}
+              name="projectId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Project</FormLabel>
+                  <Select 
+                    onValueChange={(value) => {
+                      if (value === "all") {
+                        field.onChange(undefined);
+                      } else {
+                        field.onChange(parseInt(value));
+                      }
+                    }}
+                    defaultValue={field.value?.toString() || "all"}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a project" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="all">All Projects</SelectItem>
+                      {projects?.map((project: any) => (
+                        <SelectItem key={project.id} value={project.id.toString()}>
+                          {project.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormDescription>
+                    Select which project's data to display
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="displayMode"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Display Mode</FormLabel>
+                  <Select 
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select display mode" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="timeline">Timeline</SelectItem>
+                      <SelectItem value="cards">Cards</SelectItem>
+                      <SelectItem value="table">Table</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormDescription>
+                    How to visualize milestones
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
+            
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="sortBy"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Sort By</FormLabel>
+                    <Select 
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select sort field" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="date">Date</SelectItem>
+                        <SelectItem value="name">Name</SelectItem>
+                        <SelectItem value="status">Status</SelectItem>
+                        <SelectItem value="priority">Priority</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="sortOrder"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Sort Order</FormLabel>
+                    <Select 
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select order" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="asc">Ascending</SelectItem>
+                        <SelectItem value="desc">Descending</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )}
+              />
+            </div>
+            
+            <FormField
+              control={form.control}
+              name="colorScheme"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Color Scheme</FormLabel>
+                  <Select 
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select color scheme" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="default">Default</SelectItem>
+                      <SelectItem value="blue">Blue</SelectItem>
+                      <SelectItem value="green">Green</SelectItem>
+                      <SelectItem value="orange">Orange</SelectItem>
+                      <SelectItem value="purple">Purple</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormDescription>
+                    Visual theme for the milestone display
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
+          </>
+        );
+        
       case 'project-summary':
       case 'project-progress-chart':
         return (
@@ -150,10 +313,38 @@ export default function WidgetConfigPanel({ widget, onClose }: WidgetConfigPanel
                 </FormItem>
               )}
             />
+            
+            <FormField
+              control={form.control}
+              name="detailLevel"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Detail Level</FormLabel>
+                  <Select 
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select detail level" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="low">Low</SelectItem>
+                      <SelectItem value="medium">Medium</SelectItem>
+                      <SelectItem value="high">High</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormDescription>
+                    Amount of information to display
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
           </>
         );
 
-      case 'milestone-alerts': // Include project selector plus max items 
+      case 'milestone-alerts':
         return (
           <>
             <FormField
@@ -192,6 +383,7 @@ export default function WidgetConfigPanel({ widget, onClose }: WidgetConfigPanel
                 </FormItem>
               )}
             />
+            
             <FormField
               control={form.control}
               name="maxItems"
@@ -213,37 +405,360 @@ export default function WidgetConfigPanel({ widget, onClose }: WidgetConfigPanel
                 </FormItem>
               )}
             />
+            
+            <FormField
+              control={form.control}
+              name="alertThreshold"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Alert Threshold (days): {field.value || 30}</FormLabel>
+                  <FormControl>
+                    <div className="space-y-2">
+                      <Slider
+                        defaultValue={[field.value || 30]}
+                        max={100}
+                        step={1}
+                        onValueChange={(vals) => field.onChange(vals[0])}
+                      />
+                      <div className="flex justify-between">
+                        <span className="text-xs text-muted-foreground">1 day</span>
+                        <span className="text-xs text-muted-foreground">100 days</span>
+                      </div>
+                    </div>
+                  </FormControl>
+                  <FormDescription>
+                    Show milestones occurring within this many days
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="displayMode"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Display Mode</FormLabel>
+                  <Select 
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select display mode" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="cards">Cards</SelectItem>
+                      <SelectItem value="list">List</SelectItem>
+                      <SelectItem value="table">Table</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormDescription>
+                    How to visualize the alerts
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="sortBy"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Sort By</FormLabel>
+                  <Select 
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select sort field" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="date">Date</SelectItem>
+                      <SelectItem value="name">Name</SelectItem>
+                      <SelectItem value="priority">Priority</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormDescription>
+                    How to sort the milestone alerts
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
           </>
         );
         
       case 'constraints-summary':
+        return (
+          <>
+            <FormField
+              control={form.control}
+              name="projectId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Project</FormLabel>
+                  <Select 
+                    onValueChange={(value) => {
+                      if (value === "all") {
+                        field.onChange(undefined);
+                      } else {
+                        field.onChange(parseInt(value));
+                      }
+                    }}
+                    defaultValue={field.value?.toString() || "all"}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a project" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="all">All Projects</SelectItem>
+                      {projects?.map((project: any) => (
+                        <SelectItem key={project.id} value={project.id.toString()}>
+                          {project.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormDescription>
+                    Select which project's data to display
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="maxItems"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Maximum Items</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={20}
+                      {...field}
+                      onChange={(e) => field.onChange(parseInt(e.target.value))}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Maximum number of items to display (1-20)
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="displayMode"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Display Mode</FormLabel>
+                  <Select 
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select display mode" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="chart">Chart</SelectItem>
+                      <SelectItem value="table">Table</SelectItem>
+                      <SelectItem value="cards">Cards</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormDescription>
+                    How to visualize the data
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
+            
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="sortBy"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Sort By</FormLabel>
+                    <Select 
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select sort field" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="date">Due Date</SelectItem>
+                        <SelectItem value="status">Status</SelectItem>
+                        <SelectItem value="type">Type</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="sortOrder"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Sort Order</FormLabel>
+                    <Select 
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select order" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="asc">Ascending</SelectItem>
+                        <SelectItem value="desc">Descending</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )}
+              />
+            </div>
+          </>
+        );
+      
       case 'performance-metrics':
         return (
-          <FormField
-            control={form.control}
-            name="maxItems"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Maximum Items</FormLabel>
-                <FormControl>
-                  <Input
-                    type="number"
-                    min={1}
-                    max={20}
-                    {...field}
-                    onChange={(e) => field.onChange(parseInt(e.target.value))}
-                  />
-                </FormControl>
-                <FormDescription>
-                  Maximum number of items to display (1-20)
-                </FormDescription>
-              </FormItem>
-            )}
-          />
+          <>
+            <FormField
+              control={form.control}
+              name="projectId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Project</FormLabel>
+                  <Select 
+                    onValueChange={(value) => {
+                      if (value === "all") {
+                        field.onChange(undefined);
+                      } else {
+                        field.onChange(parseInt(value));
+                      }
+                    }}
+                    defaultValue={field.value?.toString() || "all"}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a project" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="all">All Projects</SelectItem>
+                      {projects?.map((project: any) => (
+                        <SelectItem key={project.id} value={project.id.toString()}>
+                          {project.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormDescription>
+                    Select which project's data to display
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="maxItems"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Maximum Items</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={20}
+                      {...field}
+                      onChange={(e) => field.onChange(parseInt(e.target.value))}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Maximum number of items to display (1-20)
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="dataRange"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Data Range</FormLabel>
+                  <Select 
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select time period" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="day">Day</SelectItem>
+                      <SelectItem value="week">Week</SelectItem>
+                      <SelectItem value="month">Month</SelectItem>
+                      <SelectItem value="quarter">Quarter</SelectItem>
+                      <SelectItem value="year">Year</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormDescription>
+                    Time period for data analysis
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="displayMode"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Display Mode</FormLabel>
+                  <Select 
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select display mode" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="chart">Charts</SelectItem>
+                      <SelectItem value="cards">Cards</SelectItem>
+                      <SelectItem value="table">Table</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormDescription>
+                    How to visualize the performance metrics
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
+          </>
         );
         
       case 'ppc-metrics-chart':
       case 'variance-reasons-chart':
+      case 'project-progress-chart':
         return (
           <>
             <FormField
@@ -278,24 +793,75 @@ export default function WidgetConfigPanel({ widget, onClose }: WidgetConfigPanel
             
             <FormField
               control={form.control}
-              name="showLabels"
+              name="displayMode"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-                  <div className="space-y-0.5">
-                    <FormLabel>Show Labels</FormLabel>
-                    <FormDescription>
-                      Display data labels on chart
-                    </FormDescription>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
+                <FormItem>
+                  <FormLabel>Display Mode</FormLabel>
+                  <Select 
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select display mode" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="chart">Chart</SelectItem>
+                      <SelectItem value="table">Table</SelectItem>
+                      <SelectItem value="cards">Cards</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormDescription>
+                    How to visualize the data
+                  </FormDescription>
                 </FormItem>
               )}
             />
+            
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="showLabels"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                    <div className="space-y-0.5">
+                      <FormLabel>Show Labels</FormLabel>
+                      <FormDescription>
+                        Display data labels
+                      </FormDescription>
+                    </div>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="showLegend"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                    <div className="space-y-0.5">
+                      <FormLabel>Show Legend</FormLabel>
+                      <FormDescription>
+                        Display chart legend
+                      </FormDescription>
+                    </div>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </div>
             
             <FormField
               control={form.control}
@@ -326,6 +892,57 @@ export default function WidgetConfigPanel({ widget, onClose }: WidgetConfigPanel
                 </FormItem>
               )}
             />
+            
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="sortBy"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Sort By</FormLabel>
+                    <Select 
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select sort field" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="date">Date</SelectItem>
+                        <SelectItem value="name">Name</SelectItem>
+                        <SelectItem value="progress">Progress</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="sortOrder"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Sort Order</FormLabel>
+                    <Select 
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select order" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="asc">Ascending</SelectItem>
+                        <SelectItem value="desc">Descending</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )}
+              />
+            </div>
           </>
         );
         
