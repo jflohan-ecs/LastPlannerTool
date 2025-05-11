@@ -602,10 +602,43 @@ export default function PullPlanning() {
       taskForm.setValue('sessionId', selectedSession.id);
     }
   }, [selectedSession, taskForm]);
+  
+  // Reset session form when opening edit dialog
+  useEffect(() => {
+    if (isEditSessionDialogOpen && selectedSessionForEdit) {
+      sessionForm.reset({
+        name: selectedSessionForEdit.name,
+        projectId: selectedSessionForEdit.projectId,
+        targetDate: selectedSessionForEdit.targetDate ? new Date(selectedSessionForEdit.targetDate) : new Date(),
+        startDate: selectedSessionForEdit.startDate ? new Date(selectedSessionForEdit.startDate) : new Date(),
+        endDate: selectedSessionForEdit.endDate ? new Date(selectedSessionForEdit.endDate) : addDays(new Date(), 7),
+        timeHorizon: selectedSessionForEdit.timeHorizon || 'weekly_work_plan',
+        description: selectedSessionForEdit.description || '',
+        milestoneId: selectedSessionForEdit.milestoneId || null
+      });
+    }
+  }, [isEditSessionDialogOpen, selectedSessionForEdit, sessionForm]);
 
   // Handle session creation
   const handleCreateSession = (data: PullSessionFormValues) => {
     createSessionMutation.mutate(data);
+  };
+  
+  // Handle session update
+  const handleUpdateSession = (data: PullSessionFormValues) => {
+    if (selectedSessionForEdit) {
+      updateSessionMutation.mutate({
+        id: selectedSessionForEdit.id,
+        session: data
+      });
+    }
+  };
+  
+  // Handle session deletion
+  const handleDeleteSession = () => {
+    if (selectedSessionForDelete) {
+      deleteSessionMutation.mutate(selectedSessionForDelete.id);
+    }
   };
 
   // Handle task creation
