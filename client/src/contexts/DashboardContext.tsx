@@ -21,9 +21,13 @@ interface DashboardContextProps {
   addWidget: (widgetType: string) => void;
   removeWidget: (id: string) => void;
   updateWidgetPosition: (id: string, position: { x: number; y: number }) => void;
+  updateWidgetConfig: (id: string, updates: Partial<WidgetConfig>) => void;
   expandWidget: (id: string) => void;
   collapseWidget: (id: string) => void;
   resetDashboard: () => void;
+  saveCurrentLayout: (layoutName: string) => void;
+  loadSavedLayout: (layoutName: string) => void;
+  getSavedLayouts: () => string[];
 }
 
 const DashboardContext = createContext<DashboardContextProps | undefined>(undefined);
@@ -272,6 +276,23 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       )
     );
   };
+  
+  const updateWidgetConfig = (id: string, updates: Partial<WidgetConfig>) => {
+    setWidgets(prev => 
+      prev.map(widget => 
+        widget.id === id 
+          ? { 
+              ...widget, 
+              ...updates,
+              config: {
+                ...(widget.config || {}),
+                ...(updates.config || {}),
+              }
+            } 
+          : widget
+      )
+    );
+  };
 
   const expandWidget = (id: string) => {
     setExpandedWidgets(prev => [...prev, id]);
@@ -285,6 +306,53 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setWidgets(defaultWidgets);
     setExpandedWidgets([]);
     localStorage.removeItem('dashboard-widgets');
+    localStorage.removeItem('dashboard-layouts');
+  };
+  
+  // Saved layouts functionality
+  const saveCurrentLayout = (layoutName: string) => {
+    if (!layoutName) return;
+    
+    try {
+      // Get existing layouts
+      const savedLayouts = localStorage.getItem('dashboard-layouts');
+      let layouts = savedLayouts ? JSON.parse(savedLayouts) : {};
+      
+      // Add or update this layout
+      layouts[layoutName] = widgets;
+      
+      // Save back to storage
+      localStorage.setItem('dashboard-layouts', JSON.stringify(layouts));
+    } catch (error) {
+      console.error('Failed to save layout', error);
+    }
+  };
+  
+  const loadSavedLayout = (layoutName: string) => {
+    try {
+      const savedLayouts = localStorage.getItem('dashboard-layouts');
+      if (!savedLayouts) return;
+      
+      const layouts = JSON.parse(savedLayouts);
+      if (layouts[layoutName]) {
+        setWidgets(layouts[layoutName]);
+      }
+    } catch (error) {
+      console.error('Failed to load layout', error);
+    }
+  };
+  
+  const getSavedLayouts = (): string[] => {
+    try {
+      const savedLayouts = localStorage.getItem('dashboard-layouts');
+      if (!savedLayouts) return [];
+      
+      const layouts = JSON.parse(savedLayouts);
+      return Object.keys(layouts);
+    } catch (error) {
+      console.error('Failed to get saved layouts', error);
+      return [];
+    }
   };
 
   // Make this function available in the browser console for development/testing
@@ -301,9 +369,13 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         addWidget,
         removeWidget,
         updateWidgetPosition,
+        updateWidgetConfig,
         expandWidget,
         collapseWidget,
         resetDashboard,
+        saveCurrentLayout,
+        loadSavedLayout,
+        getSavedLayouts
       }}
     >
       {children}
