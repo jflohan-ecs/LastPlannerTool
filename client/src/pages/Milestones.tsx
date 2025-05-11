@@ -1101,7 +1101,7 @@ export default function Milestones() {
 
       {/* Import Milestones Dialog */}
       <Dialog open={isImportDialogOpen} onOpenChange={setIsImportDialogOpen}>
-        <DialogContent className="sm:max-w-[600px]">
+        <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Import Milestones</DialogTitle>
             <DialogDescription>
@@ -1223,7 +1223,7 @@ export default function Milestones() {
 
       {/* Batch Entry Dialog */}
       <Dialog open={isBatchAddDialogOpen} onOpenChange={setIsBatchAddDialogOpen}>
-        <DialogContent className="sm:max-w-[700px]">
+        <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Batch Milestone Entry</DialogTitle>
             <DialogDescription>
@@ -1480,7 +1480,7 @@ export default function Milestones() {
 
       {/* Advanced Import Wizard Dialog */}
       <Dialog open={isWizardOpen} onOpenChange={setIsWizardOpen}>
-        <DialogContent className="sm:max-w-[700px]">
+        <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Milestone Import Wizard</DialogTitle>
             <DialogDescription>
