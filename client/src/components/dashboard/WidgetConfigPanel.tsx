@@ -104,7 +104,6 @@ export default function WidgetConfigPanel({ widget, onClose }: WidgetConfigPanel
   const renderWidgetSpecificFields = () => {
     switch (widget.type) {
       case 'milestone-timeline':
-      case 'milestone-alerts':
       case 'project-summary':
       case 'project-progress-chart':
         return (

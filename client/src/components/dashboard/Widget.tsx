@@ -134,14 +134,16 @@ export default function Widget({
         </div>
       </div>
       <div className={`flex-1 p-4 overflow-auto ${isCollapsed ? 'hidden' : 'block'}`}>
-        {showConfigPanel && config ? (
+        {children}
+        
+        {showConfigPanel && config && (
           <div className="absolute inset-0 bg-white/95 z-10 flex items-center justify-center p-4 overflow-auto">
             <WidgetConfigPanel 
               widget={config} 
               onClose={() => setShowConfigPanel(false)} 
             />
           </div>
-        ) : children}
+        )}
       </div>
       
       {/* Add a close button for expanded mobile view */}
