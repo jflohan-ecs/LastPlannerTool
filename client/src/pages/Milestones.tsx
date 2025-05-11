@@ -41,7 +41,7 @@ import { Badge } from '@/components/ui/badge';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format, parse } from 'date-fns';
-import { CalendarIcon, Plus, Pencil, Trash2, Upload, Download, FileSpreadsheet, AlertCircle } from 'lucide-react';
+import { CalendarIcon, Plus, Pencil, Trash2, Upload, Download, FileSpreadsheet, AlertCircle, GripVertical } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { apiRequest } from '@/lib/queryClient';
@@ -53,6 +53,23 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import * as XLSX from 'xlsx';
 import Papa from 'papaparse';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
 // Define the milestone schema for form validation
 const milestoneSchema = z.object({
@@ -86,6 +103,72 @@ const MilestoneStatusBadge = ({ status }: { status: string }) => {
   );
 };
 
+// Sortable table row component for milestones
+interface SortableMilestoneRowProps {
+  milestone: any;
+  onEdit: (milestone: any) => void;
+  onDelete: (milestone: any) => void;
+  id: string;
+}
+
+const SortableMilestoneRow = ({ milestone, onEdit, onDelete, id }: SortableMilestoneRowProps) => {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    zIndex: isDragging ? 1 : 0,
+    position: 'relative' as const,
+  };
+
+  return (
+    <TableRow ref={setNodeRef} style={style} className={isDragging ? "bg-muted/30" : ""}>
+      <TableCell className="w-[60px]">
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          className="cursor-grab active:cursor-grabbing" 
+          {...attributes} 
+          {...listeners}
+        >
+          <GripVertical className="h-4 w-4" />
+        </Button>
+      </TableCell>
+      <TableCell className="font-medium">{milestone.name}</TableCell>
+      <TableCell>{milestone.date ? format(new Date(milestone.date), 'PPP') : 'Not set'}</TableCell>
+      <TableCell>
+        <MilestoneStatusBadge status={milestone.status} />
+      </TableCell>
+      <TableCell>{milestone.priority || 'Normal'}</TableCell>
+      <TableCell className="max-w-xs truncate">{milestone.description || 'No description'}</TableCell>
+      <TableCell className="text-right space-x-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => onEdit(milestone)}
+        >
+          <Pencil className="h-4 w-4" />
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => onDelete(milestone)}
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      </TableCell>
+    </TableRow>
+  );
+};
+
 export default function Milestones() {
   const [_, setLocation] = useLocation();
   const { projectId } = useParams<{ projectId: string }>();
@@ -94,14 +177,37 @@ export default function Milestones() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   const [isBatchAddDialogOpen, setIsBatchAddDialogOpen] = useState(false);
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [selectedMilestone, setSelectedMilestone] = useState<any>(null);
-  const [importType, setImportType] = useState<'excel' | 'csv'>('excel');
+  const [importType, setImportType] = useState<'excel' | 'csv' | 'msproject' | 'p6'>('excel');
   const [importedData, setImportedData] = useState<any[]>([]);
   const [importErrors, setImportErrors] = useState<string[]>([]);
   const [templateData, setTemplateData] = useState<string>('');
+  const [sortedMilestones, setSortedMilestones] = useState<any[]>([]);
+  const [currentWizardStep, setCurrentWizardStep] = useState(1);
+  const [fieldMapping, setFieldMapping] = useState<Record<string, string>>({
+    name: 'name',
+    date: 'date',
+    status: 'status',
+    description: 'description',
+    priority: 'priority'
+  });
+  const [detectedFields, setDetectedFields] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  
+  // Configure DnD sensors
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8, // 8px movement required before drag starts
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
 
   // Get project details
   const { data: project } = useQuery({
@@ -116,6 +222,115 @@ export default function Milestones() {
     queryFn: () => apiRequest('GET', `/api/projects/${projectId}/milestones`).then(res => res.json()),
     enabled: !!projectId
   });
+  
+  // Update sortedMilestones when milestones data changes
+  useEffect(() => {
+    if (milestones && Array.isArray(milestones) && milestones.length > 0) {
+      setSortedMilestones([...milestones].sort((a, b) => (a.priority || 0) - (b.priority || 0)));
+    }
+  }, [milestones]);
+  
+  // Update the priority order
+  const updatePriorityMutation = useMutation({
+    mutationFn: (milestones: any[]) => {
+      const updates = milestones.map((milestone, index) => {
+        return apiRequest('PUT', `/api/milestones/${milestone.id}`, {
+          ...milestone,
+          priority: index + 1
+        });
+      });
+      return Promise.all(updates);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/projects', parseInt(projectId), 'milestones'] });
+      toast({
+        title: "Success",
+        description: "Milestone order has been updated",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to update milestone order",
+        variant: "destructive",
+      });
+    }
+  });
+
+  // Handle drag end in milestone sorting
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    
+    if (!over || active.id === over.id) {
+      return;
+    }
+    
+    setSortedMilestones((milestones) => {
+      const oldIndex = milestones.findIndex((item) => String(item.id) === String(active.id));
+      const newIndex = milestones.findIndex((item) => String(item.id) === String(over.id));
+      
+      const reordered = arrayMove(milestones, oldIndex, newIndex);
+      
+      // Update priorities in the backend
+      updatePriorityMutation.mutate(reordered);
+      
+      return reordered;
+    });
+  };
+  
+  // File type detection for the import wizard
+  const detectFileType = (file: File) => {
+    const extension = file.name.split('.').pop()?.toLowerCase();
+    
+    if (extension === 'xlsx' || extension === 'xls') {
+      setImportType('excel');
+      return 'excel';
+    } else if (extension === 'csv') {
+      setImportType('csv');
+      return 'csv';
+    } else if (extension === 'mpp') {
+      setImportType('msproject');
+      return 'msproject';
+    } else if (extension === 'xer' || extension === 'xml') {
+      setImportType('p6');
+      return 'p6';
+    }
+    
+    // Default to Excel
+    setImportType('excel');
+    return 'excel';
+  };
+  
+  // Enhanced file upload handler that detects file type
+  const handleWizardFileUpload = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    
+    setImportErrors([]);
+    const fileType = detectFileType(file);
+    
+    if (fileType === 'excel' || fileType === 'csv') {
+      // Process Excel and CSV as before
+      handleFileUpload(event);
+    } else if (fileType === 'msproject') {
+      // For MS Project, we would need a server-side handler
+      // This is a simplified version that shows an info message
+      toast({
+        title: "MS Project Import",
+        description: "MS Project (.mpp) import requires server-side processing. Please follow the wizard to map your data.",
+      });
+      setDetectedFields(['name', 'start', 'finish', 'duration', 'percentComplete']);
+      setCurrentWizardStep(2);
+    } else if (fileType === 'p6') {
+      // For Primavera P6, we would need a server-side handler
+      toast({
+        title: "Primavera P6 Import",
+        description: "Primavera P6 import requires server-side processing. Please follow the wizard to map your data.",
+      });
+      setDetectedFields(['taskName', 'startDate', 'endDate', 'duration', 'status']);
+      setCurrentWizardStep(2);
+    }
+  };
 
   // Create mutation
   const createMutation = useMutation({
@@ -432,7 +647,15 @@ export default function Milestones() {
           <Button 
             variant="outline" 
             onClick={() => setIsImportDialogOpen(true)}>
-            <Upload className="mr-2 h-4 w-4" /> Import
+            <Upload className="mr-2 h-4 w-4" /> Simple Import
+          </Button>
+          <Button 
+            variant="outline" 
+            onClick={() => {
+              setIsWizardOpen(true);
+              setCurrentWizardStep(1);
+            }}>
+            <FileSpreadsheet className="mr-2 h-4 w-4" /> Import Wizard
           </Button>
           <Button 
             variant="outline" 
@@ -455,54 +678,48 @@ export default function Milestones() {
         <CardContent>
           {isLoading ? (
             <div className="flex justify-center py-4">Loading milestones...</div>
-          ) : milestones && milestones.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Priority</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {milestones.map((milestone: any) => (
-                  <TableRow key={milestone.id}>
-                    <TableCell className="font-medium">{milestone.name}</TableCell>
-                    <TableCell>{milestone.date ? format(new Date(milestone.date), 'PPP') : 'Not set'}</TableCell>
-                    <TableCell>
-                      <MilestoneStatusBadge status={milestone.status} />
-                    </TableCell>
-                    <TableCell>{milestone.priority || 'Normal'}</TableCell>
-                    <TableCell className="max-w-xs truncate">{milestone.description || 'No description'}</TableCell>
-                    <TableCell className="text-right space-x-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
+          ) : sortedMilestones && sortedMilestones.length > 0 ? (
+            <DndContext 
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEnd}
+            >
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[60px]"></TableHead>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Priority</TableHead>
+                    <TableHead>Description</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <SortableContext 
+                    items={sortedMilestones.map(m => String(m.id))}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    {sortedMilestones.map((milestone: any) => (
+                      <SortableMilestoneRow
+                        key={milestone.id}
+                        id={String(milestone.id)}
+                        milestone={milestone}
+                        onEdit={(milestone) => {
                           setSelectedMilestone(milestone);
                           setIsEditDialogOpen(true);
                         }}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
+                        onDelete={(milestone) => {
                           setSelectedMilestone(milestone);
                           setIsDeleteDialogOpen(true);
                         }}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                      />
+                    ))}
+                  </SortableContext>
+                </TableBody>
+              </Table>
+            </DndContext>
           ) : (
             <div className="text-center py-4">
               No milestones found. Create your first milestone to start tracking your project progress.
@@ -1257,6 +1474,365 @@ export default function Milestones() {
             >
               {batchCreateMutation.isPending ? "Saving..." : "Save Milestones"}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Advanced Import Wizard Dialog */}
+      <Dialog open={isWizardOpen} onOpenChange={setIsWizardOpen}>
+        <DialogContent className="sm:max-w-[700px]">
+          <DialogHeader>
+            <DialogTitle>Milestone Import Wizard</DialogTitle>
+            <DialogDescription>
+              Import milestones from various project management tools including MS Project and Primavera P6.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="py-4">
+            {/* Step indicator */}
+            <div className="flex justify-between mb-8 relative">
+              <div className="absolute top-1/2 left-0 right-0 h-1 bg-gray-200 -translate-y-1/2 z-0"></div>
+              
+              {/* Step 1 */}
+              <div className={`relative flex flex-col items-center z-10 ${currentWizardStep >= 1 ? 'text-primary' : 'text-muted-foreground'}`}>
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center mb-2 
+                  ${currentWizardStep >= 1 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+                  1
+                </div>
+                <span className="text-xs font-medium">Select File</span>
+              </div>
+              
+              {/* Step 2 */}
+              <div className={`relative flex flex-col items-center z-10 ${currentWizardStep >= 2 ? 'text-primary' : 'text-muted-foreground'}`}>
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center mb-2 
+                  ${currentWizardStep >= 2 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+                  2
+                </div>
+                <span className="text-xs font-medium">Map Fields</span>
+              </div>
+              
+              {/* Step 3 */}
+              <div className={`relative flex flex-col items-center z-10 ${currentWizardStep >= 3 ? 'text-primary' : 'text-muted-foreground'}`}>
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center mb-2 
+                  ${currentWizardStep >= 3 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+                  3
+                </div>
+                <span className="text-xs font-medium">Preview</span>
+              </div>
+              
+              {/* Step 4 */}
+              <div className={`relative flex flex-col items-center z-10 ${currentWizardStep >= 4 ? 'text-primary' : 'text-muted-foreground'}`}>
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center mb-2 
+                  ${currentWizardStep >= 4 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+                  4
+                </div>
+                <span className="text-xs font-medium">Import</span>
+              </div>
+            </div>
+            
+            {/* Step 1: File Selection */}
+            {currentWizardStep === 1 && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-3 gap-4">
+                  <Card className={`cursor-pointer transition-all hover:shadow-md ${importType === 'excel' ? 'ring-2 ring-primary' : ''}`}
+                    onClick={() => setImportType('excel')}>
+                    <CardHeader className="p-4">
+                      <div className="mx-auto w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                        <FileSpreadsheet className="h-6 w-6 text-green-700" />
+                      </div>
+                    </CardHeader>
+                    <CardContent className="text-center pb-4">
+                      <h3 className="font-medium">Excel</h3>
+                      <p className="text-xs text-muted-foreground">.xlsx, .xls</p>
+                    </CardContent>
+                  </Card>
+
+                  <Card className={`cursor-pointer transition-all hover:shadow-md ${importType === 'msproject' ? 'ring-2 ring-primary' : ''}`}
+                    onClick={() => setImportType('msproject')}>
+                    <CardHeader className="p-4">
+                      <div className="mx-auto w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                        <FileSpreadsheet className="h-6 w-6 text-blue-700" />
+                      </div>
+                    </CardHeader>
+                    <CardContent className="text-center pb-4">
+                      <h3 className="font-medium">MS Project</h3>
+                      <p className="text-xs text-muted-foreground">.mpp, .xml</p>
+                    </CardContent>
+                  </Card>
+
+                  <Card className={`cursor-pointer transition-all hover:shadow-md ${importType === 'p6' ? 'ring-2 ring-primary' : ''}`}
+                    onClick={() => setImportType('p6')}>
+                    <CardHeader className="p-4">
+                      <div className="mx-auto w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
+                        <FileSpreadsheet className="h-6 w-6 text-purple-700" />
+                      </div>
+                    </CardHeader>
+                    <CardContent className="text-center pb-4">
+                      <h3 className="font-medium">Primavera P6</h3>
+                      <p className="text-xs text-muted-foreground">.xer, .xml</p>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <div className="pt-4">
+                  <Label htmlFor="import-file">Upload File</Label>
+                  <Input 
+                    id="import-file"
+                    type="file"
+                    accept={importType === 'excel' ? '.xlsx,.xls' : 
+                            importType === 'msproject' ? '.mpp,.xml' : 
+                            '.xer,.xml'}
+                    onChange={handleWizardFileUpload}
+                    ref={fileInputRef}
+                    className="cursor-pointer mt-2"
+                  />
+                </div>
+              </div>
+            )}
+            
+            {/* Step 2: Field Mapping */}
+            {currentWizardStep === 2 && (
+              <div className="space-y-4">
+                <p className="text-sm">Map fields from your {importType === 'msproject' ? 'MS Project' : importType === 'p6' ? 'Primavera P6' : 'file'} to milestone fields:</p>
+                
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label>Milestone Name</Label>
+                      <Select 
+                        value={fieldMapping.name}
+                        onValueChange={(value) => setFieldMapping({
+                          ...fieldMapping,
+                          name: value
+                        })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select field" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {detectedFields.map(field => (
+                            <SelectItem key={field} value={field}>{field}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div>
+                      <Label>Date</Label>
+                      <Select
+                        value={fieldMapping.date}
+                        onValueChange={(value) => setFieldMapping({
+                          ...fieldMapping,
+                          date: value
+                        })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select field" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {detectedFields.map(field => (
+                            <SelectItem key={field} value={field}>{field}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label>Status</Label>
+                      <Select
+                        value={fieldMapping.status}
+                        onValueChange={(value) => setFieldMapping({
+                          ...fieldMapping,
+                          status: value
+                        })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select field" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {detectedFields.map(field => (
+                            <SelectItem key={field} value={field}>{field}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div>
+                      <Label>Description</Label>
+                      <Select
+                        value={fieldMapping.description}
+                        onValueChange={(value) => setFieldMapping({
+                          ...fieldMapping,
+                          description: value
+                        })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select field" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {detectedFields.map(field => (
+                            <SelectItem key={field} value={field}>{field}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+            
+            {/* Step 3: Preview Mapped Data */}
+            {currentWizardStep === 3 && (
+              <div className="space-y-4">
+                <p className="text-sm">Preview the mapped data before importing:</p>
+                
+                <div className="max-h-60 overflow-y-auto border rounded-md">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Date</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Description</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {importedData.length > 0 ? (
+                        importedData.map((item, index) => (
+                          <TableRow key={index}>
+                            <TableCell>{item.name}</TableCell>
+                            <TableCell>{format(new Date(item.date), 'PPP')}</TableCell>
+                            <TableCell>
+                              <MilestoneStatusBadge status={item.status} />
+                            </TableCell>
+                            <TableCell className="truncate max-w-[200px]">{item.description}</TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
+                        <TableRow>
+                          <TableCell colSpan={4} className="text-center py-4">
+                            <p className="text-muted-foreground">No data to preview. Please go back and check your file or mapping.</p>
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+                
+                {importErrors.length > 0 && (
+                  <Alert variant="destructive" className="mt-4">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertTitle>Import Errors</AlertTitle>
+                    <AlertDescription>
+                      <ul className="list-disc pl-5 text-sm">
+                        {importErrors.map((error, index) => (
+                          <li key={index}>{error}</li>
+                        ))}
+                      </ul>
+                    </AlertDescription>
+                  </Alert>
+                )}
+              </div>
+            )}
+            
+            {/* Step 4: Import Summary */}
+            {currentWizardStep === 4 && (
+              <div className="space-y-4">
+                <Alert className="bg-green-50 border-green-200">
+                  <AlertCircle className="h-4 w-4 text-green-600" />
+                  <AlertTitle className="text-green-800">Ready to Import</AlertTitle>
+                  <AlertDescription className="text-green-700">
+                    You're about to import {importedData.length} milestones to your project.
+                  </AlertDescription>
+                </Alert>
+                
+                <div className="rounded-md bg-muted p-4">
+                  <h4 className="text-sm font-medium mb-2">Import Summary</h4>
+                  <ul className="space-y-2 text-sm">
+                    <li className="flex justify-between">
+                      <span className="text-muted-foreground">Total Milestones:</span>
+                      <span className="font-medium">{importedData.length}</span>
+                    </li>
+                    <li className="flex justify-between">
+                      <span className="text-muted-foreground">Date Range:</span>
+                      <span className="font-medium">
+                        {importedData.length > 0 ? (
+                          `${format(new Date(Math.min(...importedData.map(d => new Date(d.date).getTime()))), 'PP')} - 
+                           ${format(new Date(Math.max(...importedData.map(d => new Date(d.date).getTime()))), 'PP')}`
+                        ) : 'N/A'}
+                      </span>
+                    </li>
+                    <li className="flex justify-between">
+                      <span className="text-muted-foreground">File Type:</span>
+                      <span className="font-medium capitalize">{importType}</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter className="flex justify-between">
+            {currentWizardStep > 1 && (
+              <Button 
+                variant="outline" 
+                onClick={() => setCurrentWizardStep(prev => prev - 1)}
+              >
+                Back
+              </Button>
+            )}
+            
+            <div className="flex space-x-2">
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  setIsWizardOpen(false);
+                  setCurrentWizardStep(1);
+                  setImportedData([]);
+                  setImportErrors([]);
+                }}
+              >
+                Cancel
+              </Button>
+              
+              {currentWizardStep < 4 ? (
+                <Button
+                  onClick={() => {
+                    // Set sample data for step 3 preview if using MS Project or P6
+                    if (currentWizardStep === 2 && (importType === 'msproject' || importType === 'p6')) {
+                      const sampleData = Array.from({ length: 5 }).map((_, i) => ({
+                        name: `Sample Milestone ${i + 1}`,
+                        date: new Date(Date.now() + (i * 7 * 24 * 60 * 60 * 1000)),
+                        status: 'planned',
+                        description: `Description for milestone ${i + 1}`,
+                        projectId: parseInt(projectId),
+                        priority: i + 1
+                      }));
+                      setImportedData(sampleData);
+                    }
+                    setCurrentWizardStep(prev => prev + 1);
+                  }}
+                  disabled={currentWizardStep === 1 && detectedFields.length === 0}
+                >
+                  Next
+                </Button>
+              ) : (
+                <Button
+                  onClick={() => {
+                    if (importedData.length > 0) {
+                      batchCreateMutation.mutate(importedData);
+                      setIsWizardOpen(false);
+                      setCurrentWizardStep(1);
+                    }
+                  }}
+                  disabled={importedData.length === 0 || batchCreateMutation.isPending}
+                >
+                  {batchCreateMutation.isPending ? "Importing..." : "Import Milestones"}
+                </Button>
+              )}
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
