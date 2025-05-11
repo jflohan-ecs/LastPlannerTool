@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { useParams, useLocation } from 'wouter';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
-import { format, addDays, differenceInDays } from 'date-fns';
+import { addDays, differenceInDays } from 'date-fns';
+import { format } from '@/utils/dateFormatters';
 import { useToast } from '@/hooks/use-toast';
 
 // UI Components
@@ -66,6 +67,45 @@ import {
   X,
   Eye,
 } from 'lucide-react';
+
+// Custom DatePicker component
+interface DatePickerProps {
+  selected: Date;
+  onChange: (date: Date) => void;
+  minDate?: Date;
+}
+
+const DatePicker = ({ selected, onChange, minDate }: DatePickerProps) => {
+  const [isOpen, setIsOpen] = useState(false);
+  
+  return (
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant={"outline"}
+          className="w-full justify-start text-left font-normal"
+        >
+          <CalendarIcon className="mr-2 h-4 w-4" />
+          {selected ? format(selected, "dd/MM/yyyy") : <span>Pick a date</span>}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-auto p-0">
+        <Calendar
+          mode="single"
+          selected={selected}
+          onSelect={(date) => {
+            if (date) {
+              onChange(date);
+              setIsOpen(false);
+            }
+          }}
+          disabled={(date) => minDate ? date < minDate : false}
+          initialFocus
+        />
+      </PopoverContent>
+    </Popover>
+  );
+};
 
 // DnD components
 import {
@@ -627,9 +667,15 @@ export default function PullPlanning() {
   // Handle session update
   const handleUpdateSession = (data: PullSessionFormValues) => {
     if (selectedSessionForEdit) {
+      // Ensure timeHorizon is of the correct type
+      const updatedData = {
+        ...data,
+        timeHorizon: data.timeHorizon as "phase_planning" | "lookahead_6week" | "lookahead_2week" | "weekly_work_plan" | "daily_planning"
+      };
+      
       updateSessionMutation.mutate({
         id: selectedSessionForEdit.id,
-        session: data
+        session: updatedData
       });
     }
   };
@@ -1742,6 +1788,202 @@ export default function PullPlanning() {
         </DialogContent>
       </Dialog>
 
+      {/* Edit Session Dialog */}
+      <Dialog open={isEditSessionDialogOpen} onOpenChange={setIsEditSessionDialogOpen}>
+        <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
+          <DialogHeader className="flex justify-between items-start">
+            <div>
+              <DialogTitle>Edit Pull Planning Session</DialogTitle>
+              <DialogDescription>
+                Update the details of this pull planning session.
+              </DialogDescription>
+            </div>
+            <Button variant="ghost" size="icon" onClick={() => setIsEditSessionDialogOpen(false)}>
+              <X className="h-4 w-4" />
+            </Button>
+          </DialogHeader>
+          
+          <Form {...sessionForm}>
+            <form onSubmit={sessionForm.handleSubmit(handleUpdateSession)} className="space-y-4">
+              <FormField
+                control={sessionForm.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Session Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Session name" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <input 
+                type="hidden" 
+                {...sessionForm.register('projectId')} 
+                value={parseInt(projectId)} 
+              />
+              
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <FormField
+                  control={sessionForm.control}
+                  name="startDate"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Start Date</FormLabel>
+                      <FormControl>
+                        <DatePicker
+                          selected={field.value}
+                          onChange={field.onChange}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={sessionForm.control}
+                  name="endDate"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>End Date</FormLabel>
+                      <FormControl>
+                        <DatePicker
+                          selected={field.value}
+                          onChange={field.onChange}
+                          minDate={sessionForm.getValues('startDate')}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              
+              <FormField
+                control={sessionForm.control}
+                name="targetDate"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Target Completion Date</FormLabel>
+                    <FormControl>
+                      <DatePicker
+                        selected={field.value}
+                        onChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={sessionForm.control}
+                name="timeHorizon"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Time Horizon</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select time horizon" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="phase_schedule">Phase Schedule</SelectItem>
+                        <SelectItem value="lookahead_6week">6-Week Lookahead</SelectItem>
+                        <SelectItem value="lookahead_2week">2-Week Lookahead</SelectItem>
+                        <SelectItem value="weekly_work_plan">Weekly Work Plan</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={sessionForm.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description (Optional)</FormLabel>
+                    <FormControl>
+                      <Textarea placeholder="Session description" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={sessionForm.control}
+                name="milestoneId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Related Milestone (Optional)</FormLabel>
+                    <Select
+                      onValueChange={(value) => field.onChange(value ? parseInt(value) : null)}
+                      value={field.value?.toString() || ""}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a milestone" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="">None</SelectItem>
+                        {milestones?.map((milestone: any) => (
+                          <SelectItem key={milestone.id} value={milestone.id.toString()}>
+                            {milestone.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <DialogFooter>
+                <Button type="submit" disabled={updateSessionMutation.isPending}>
+                  {updateSessionMutation.isPending ? "Updating..." : "Update Session"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Delete Session Confirmation Dialog */}
+      <Dialog open={isDeleteSessionDialogOpen} onOpenChange={setIsDeleteSessionDialogOpen}>
+        <DialogContent className="sm:max-w-[450px]">
+          <DialogHeader>
+            <DialogTitle>Confirm Deletion</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete the session "{selectedSessionForDelete?.name}"?
+              This will also delete all tasks in this session. This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end space-x-2 mt-4">
+            <Button variant="outline" onClick={() => setIsDeleteSessionDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              variant="destructive" 
+              onClick={handleDeleteSession}
+              disabled={deleteSessionMutation.isPending}
+            >
+              {deleteSessionMutation.isPending ? "Deleting..." : "Delete Session"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      
       {/* Edit Task Dialog */}
       <Dialog open={isEditTaskDialogOpen} onOpenChange={setIsEditTaskDialogOpen}>
         <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
