@@ -111,13 +111,13 @@ const varianceReasons = [
 
 // Process types for make-ready process
 const processTypes = [
-  { name: 'Design Coordination', color: '#818cf8', category: 'planning' },
-  { name: 'MEP Coordination', color: '#60a5fa', category: 'planning' },
-  { name: 'Material Procurement', color: '#34d399', category: 'procurement' },
-  { name: 'Shop Drawings', color: '#fcd34d', category: 'planning' },
-  { name: 'Permit Approval', color: '#f87171', category: 'regulatory' },
-  { name: 'Quality Control', color: '#a78bfa', category: 'execution' },
-  { name: 'Prefabrication', color: '#fb923c', category: 'manufacturing' }
+  { name: 'Design Coordination', color: '#818cf8', description: 'Coordination of design elements' },
+  { name: 'MEP Coordination', color: '#60a5fa', description: 'Mechanical, electrical, and plumbing coordination' },
+  { name: 'Material Procurement', color: '#34d399', description: 'Ordering and delivery of materials' },
+  { name: 'Shop Drawings', color: '#fcd34d', description: 'Preparation and review of shop drawings' },
+  { name: 'Permit Approval', color: '#f87171', description: 'Obtaining necessary permits' },
+  { name: 'Quality Control', color: '#a78bfa', description: 'Quality assurance and control processes' },
+  { name: 'Prefabrication', color: '#fb923c', description: 'Off-site fabrication of components' }
 ];
 
 // Generate a complete project with all related data
