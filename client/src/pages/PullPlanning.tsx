@@ -263,7 +263,11 @@ export default function PullPlanning() {
   
   // State variables
   const [selectedSession, setSelectedSession] = useState<PullSession | null>(null);
+  const [selectedSessionForEdit, setSelectedSessionForEdit] = useState<PullSession | null>(null);
+  const [selectedSessionForDelete, setSelectedSessionForDelete] = useState<PullSession | null>(null);
   const [isAddSessionDialogOpen, setIsAddSessionDialogOpen] = useState(false);
+  const [isEditSessionDialogOpen, setIsEditSessionDialogOpen] = useState(false);
+  const [isDeleteSessionDialogOpen, setIsDeleteSessionDialogOpen] = useState(false);
   const [isAddTaskDialogOpen, setIsAddTaskDialogOpen] = useState(false);
   const [isEditTaskDialogOpen, setIsEditTaskDialogOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<PullTask | null>(null);
@@ -326,6 +330,56 @@ export default function PullPlanning() {
       toast({
         title: "Error",
         description: "Failed to create pull planning session",
+        variant: "destructive"
+      });
+    }
+  });
+  
+  // Update an existing pull planning session
+  const updateSessionMutation = useMutation({
+    mutationFn: (data: { id: number, session: Partial<PullSessionFormValues> }) => 
+      apiRequest('PUT', `/api/pull-sessions/${data.id}`, data.session),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/projects', parseInt(projectId), 'pull-sessions'] });
+      setIsEditSessionDialogOpen(false);
+      setSelectedSessionForEdit(null);
+      toast({
+        title: "Success",
+        description: "Pull planning session updated"
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update pull planning session",
+        variant: "destructive"
+      });
+    }
+  });
+  
+  // Delete a pull planning session
+  const deleteSessionMutation = useMutation({
+    mutationFn: (id: number) => 
+      apiRequest('DELETE', `/api/pull-sessions/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/projects', parseInt(projectId), 'pull-sessions'] });
+      setIsDeleteSessionDialogOpen(false);
+      setSelectedSessionForDelete(null);
+      
+      // If the deleted session was the current selected session, clear the selection
+      if (selectedSession && selectedSessionForDelete && selectedSession.id === selectedSessionForDelete.id) {
+        setSelectedSession(null);
+      }
+      
+      toast({
+        title: "Success",
+        description: "Pull planning session deleted"
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete pull planning session",
         variant: "destructive"
       });
     }
@@ -680,8 +734,15 @@ export default function PullPlanning() {
         {/* Sessions sidebar */}
         <div className="col-span-1">
           <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between py-4">
               <CardTitle className="text-lg">Sessions</CardTitle>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => setIsAddSessionDialogOpen(true)}
+              >
+                <Plus className="h-4 w-4" />
+              </Button>
             </CardHeader>
             <CardContent>
               {isLoadingSessions ? (
@@ -689,28 +750,61 @@ export default function PullPlanning() {
               ) : sessions && sessions.length > 0 ? (
                 <div className="space-y-2">
                   {sessions.map((session: PullSession) => (
-                    <Button
-                      key={session.id}
-                      variant={selectedSession?.id === session.id ? "default" : "outline"}
-                      className="w-full justify-start h-auto py-3 px-4 min-h-[70px]"
-                      onClick={() => setSelectedSession(session)}
-                    >
-                      <div className="flex flex-col items-start w-full">
-                        <span className="font-medium truncate w-full text-left">{session.name}</span>
-                        <span className="text-xs mt-1 w-full text-left" style={{ 
-                          color: selectedSession?.id === session.id ? "white" : "var(--muted-foreground)" 
-                        }}>
-                          {session.targetDate ? 
-                            `Target: ${format(new Date(session.targetDate), 'dd/MM/yyyy')}` : 
-                            'No target date'}
-                        </span>
+                    <div key={session.id} className="group relative">
+                      <Button
+                        variant={selectedSession?.id === session.id ? "default" : "outline"}
+                        className="w-full justify-start h-auto py-3 px-4 min-h-[70px] pr-14"
+                        onClick={() => setSelectedSession(session)}
+                      >
+                        <div className="flex flex-col items-start w-full">
+                          <span className="font-medium truncate w-full text-left">{session.name}</span>
+                          <span className="text-xs mt-1 w-full text-left" style={{ 
+                            color: selectedSession?.id === session.id ? "white" : "var(--muted-foreground)" 
+                          }}>
+                            {session.targetDate ? 
+                              `Target: ${format(new Date(session.targetDate), 'dd/MM/yyyy')}` : 
+                              'No target date'}
+                          </span>
+                        </div>
+                      </Button>
+                      <div className="absolute right-2 top-1/2 transform -translate-y-1/2 flex space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-8 w-8"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedSessionForEdit(session);
+                            setIsEditSessionDialogOpen(true);
+                          }}
+                        >
+                          <FileText className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-8 w-8 text-destructive hover:text-destructive"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedSessionForDelete(session);
+                            setIsDeleteSessionDialogOpen(true);
+                          }}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
                       </div>
-                    </Button>
+                    </div>
                   ))}
                 </div>
               ) : (
-                <div className="py-4 text-center text-muted-foreground">
-                  No sessions found. Create your first pull planning session.
+                <div className="py-4 text-center">
+                  <p className="text-muted-foreground mb-4">No sessions found.</p>
+                  <Button 
+                    size="sm" 
+                    onClick={() => setIsAddSessionDialogOpen(true)}
+                  >
+                    <Plus className="mr-2 h-4 w-4" /> Create Session
+                  </Button>
                 </div>
               )}
             </CardContent>
