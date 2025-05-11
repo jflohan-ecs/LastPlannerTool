@@ -18,6 +18,7 @@ import PullPlanning from "@/pages/PullPlanning";
 import LookaheadPlanning from "@/pages/LookaheadPlanning";
 import DailyPlanning from "@/pages/DailyPlanning";
 import VarianceAnalysisPage from "@/pages/VarianceAnalysisPage";
+import TaskVisualizationPage from "@/pages/TaskVisualizationPage";
 import Login from "@/pages/Login";
 import AppLayout from "@/components/layout/AppLayout";
 import { BottomNav } from "@/components/layout/BottomNav";
