@@ -87,12 +87,17 @@ export const taskDependencies = pgTable("task_dependencies", {
   dependsOnTaskId: integer("depends_on_task_id").notNull().references(() => tasks.id, { onDelete: 'cascade' }),
 });
 
+// Make-ready process type categories enum
+export const processTypeCategoryEnum = pgEnum('process_type_category', ['design_planning', 'manufacturing_construction']);
+
 // Make-ready process types
 export const makeReadyProcessTypes = pgTable("make_ready_process_types", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   description: text("description"),
   color: text("color").notNull(),
+  category: processTypeCategoryEnum("category").notNull().default("manufacturing_construction"),
+  order: integer("order").notNull().default(0),
 });
 
 // Make-ready workflows

@@ -19,14 +19,19 @@ export default function MakeReady() {
   ]);
   
   const [processTypes] = useState([
-    { id: "1", name: "Labour", color: "#10b981" },
-    { id: "2", name: "Materials", color: "#f59e0b" },
-    { id: "3", name: "Design", color: "#3b82f6" },
-    { id: "4", name: "Permits", color: "#8b5cf6" },
-    { id: "5", name: "Predecessor", color: "#ef4444" },
-    { id: "6", name: "Access", color: "#6366f1" },
-    { id: "7", name: "Tooling", color: "#ec4899" },
-    { id: "8", name: "Environment", color: "#14b8a6" },
+    // Design & Planning related activities
+    { id: "1", name: "Design Documentation", color: "#3b82f6", category: "design_planning", order: 1 },
+    { id: "2", name: "Engineering", color: "#8b5cf6", category: "design_planning", order: 2 },
+    { id: "3", name: "Permits", color: "#6366f1", category: "design_planning", order: 3 },
+    { id: "4", name: "Safety Planning", color: "#ec4899", category: "design_planning", order: 4 },
+    
+    // Manufacturing & Construction related activities
+    { id: "5", name: "Labour", color: "#10b981", category: "manufacturing_construction", order: 1 },
+    { id: "6", name: "Materials", color: "#f59e0b", category: "manufacturing_construction", order: 2 },
+    { id: "7", name: "Equipment", color: "#ef4444", category: "manufacturing_construction", order: 3 },
+    { id: "8", name: "Predecessor Tasks", color: "#64748b", category: "manufacturing_construction", order: 4 },
+    { id: "9", name: "Site Access", color: "#06b6d4", category: "manufacturing_construction", order: 5 },
+    { id: "10", name: "Environmental Conditions", color: "#14b8a6", category: "manufacturing_construction", order: 6 },
   ]);
   
   // Sample workflow processes for the selected task
@@ -159,40 +164,95 @@ export default function MakeReady() {
                         </tr>
                       </thead>
                       <tbody className="bg-white divide-y divide-gray-200">
-                        {processTypes.map((type) => (
-                          <tr key={type.id}>
-                            <td className="px-3 py-2">
-                              <div className="flex items-center">
-                                <div 
-                                  className="w-4 h-4 rounded-full mr-2"
-                                  style={{ backgroundColor: type.color }}
-                                ></div>
-                                <span>{type.name}</span>
-                              </div>
-                            </td>
-                            <td className="px-3 py-2 text-sm">
-                              <input 
-                                type="text" 
-                                className="border-0 bg-transparent w-full focus:ring-1 focus:ring-primary-500 rounded"
-                                placeholder={`Enter ${type.name.toLowerCase()} requirements...`}
-                              />
-                            </td>
-                            <td className="px-3 py-2">
-                              <select className="text-sm border-0 bg-transparent focus:ring-1 focus:ring-primary-500 rounded">
-                                <option value="not_ready">Not Ready</option>
-                                <option value="at_risk">At Risk</option>
-                                <option value="ready">Ready</option>
-                              </select>
-                            </td>
-                            <td className="px-3 py-2">
-                              <input 
-                                type="text" 
-                                className="border-0 bg-transparent w-full focus:ring-1 focus:ring-primary-500 rounded text-sm"
-                                placeholder="Assign to..."
-                              />
-                            </td>
-                          </tr>
-                        ))}
+                        {/* Design & Planning Section */}
+                        <tr className="bg-blue-50">
+                          <td colSpan={4} className="px-3 py-2 font-medium text-blue-800">
+                            Design & Planning Activities
+                          </td>
+                        </tr>
+                        {processTypes
+                          .filter(type => type.category === "design_planning")
+                          .sort((a, b) => a.order - b.order)
+                          .map((type) => (
+                            <tr key={type.id}>
+                              <td className="px-3 py-2">
+                                <div className="flex items-center">
+                                  <div 
+                                    className="w-4 h-4 rounded-full mr-2"
+                                    style={{ backgroundColor: type.color }}
+                                  ></div>
+                                  <span>{type.name}</span>
+                                </div>
+                              </td>
+                              <td className="px-3 py-2 text-sm">
+                                <input 
+                                  type="text" 
+                                  className="border-0 bg-transparent w-full focus:ring-1 focus:ring-primary-500 rounded"
+                                  placeholder={`Enter ${type.name.toLowerCase()} requirements...`}
+                                />
+                              </td>
+                              <td className="px-3 py-2">
+                                <select className="text-sm border-0 bg-transparent focus:ring-1 focus:ring-primary-500 rounded">
+                                  <option value="not_ready">Not Ready</option>
+                                  <option value="at_risk">At Risk</option>
+                                  <option value="ready">Ready</option>
+                                </select>
+                              </td>
+                              <td className="px-3 py-2">
+                                <input 
+                                  type="text" 
+                                  className="border-0 bg-transparent w-full focus:ring-1 focus:ring-primary-500 rounded text-sm"
+                                  placeholder="Assign to..."
+                                />
+                              </td>
+                            </tr>
+                          ))
+                        }
+
+                        {/* Manufacturing & Construction Section */}
+                        <tr className="bg-green-50">
+                          <td colSpan={4} className="px-3 py-2 font-medium text-green-800">
+                            Manufacturing & Construction Activities
+                          </td>
+                        </tr>
+                        {processTypes
+                          .filter(type => type.category === "manufacturing_construction")
+                          .sort((a, b) => a.order - b.order)
+                          .map((type) => (
+                            <tr key={type.id}>
+                              <td className="px-3 py-2">
+                                <div className="flex items-center">
+                                  <div 
+                                    className="w-4 h-4 rounded-full mr-2"
+                                    style={{ backgroundColor: type.color }}
+                                  ></div>
+                                  <span>{type.name}</span>
+                                </div>
+                              </td>
+                              <td className="px-3 py-2 text-sm">
+                                <input 
+                                  type="text" 
+                                  className="border-0 bg-transparent w-full focus:ring-1 focus:ring-primary-500 rounded"
+                                  placeholder={`Enter ${type.name.toLowerCase()} requirements...`}
+                                />
+                              </td>
+                              <td className="px-3 py-2">
+                                <select className="text-sm border-0 bg-transparent focus:ring-1 focus:ring-primary-500 rounded">
+                                  <option value="not_ready">Not Ready</option>
+                                  <option value="at_risk">At Risk</option>
+                                  <option value="ready">Ready</option>
+                                </select>
+                              </td>
+                              <td className="px-3 py-2">
+                                <input 
+                                  type="text" 
+                                  className="border-0 bg-transparent w-full focus:ring-1 focus:ring-primary-500 rounded text-sm"
+                                  placeholder="Assign to..."
+                                />
+                              </td>
+                            </tr>
+                          ))
+                        }
                       </tbody>
                     </table>
                   </div>
