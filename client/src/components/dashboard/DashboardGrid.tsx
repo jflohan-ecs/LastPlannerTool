@@ -235,6 +235,8 @@ export default function DashboardGrid({ editable = false }: DashboardGridProps) 
               id={widget.id}
               title={widget.title}
               dragHandle={dragHandleRefs.current[widget.id]}
+              widgetConfig={widget}
+              canConfigure={editable}
             >
               {getWidgetComponent(widget)}
             </Widget>
