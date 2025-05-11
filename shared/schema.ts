@@ -412,6 +412,33 @@ export const pullSessions = pgTable("pull_sessions", {
 });
 
 // Pull task schema
+// Task relationship type enum
+export const taskRelationshipTypeEnum = pgEnum('task_relationship_type', [
+  'finish_to_start',   // Default: Previous task must finish before next can start
+  'start_to_start',    // Tasks can start simultaneously
+  'finish_to_finish',  // Tasks must finish together
+  'start_to_finish'    // Unusual: Next task cannot finish until previous task starts
+]);
+
+// Task discipline/function enum
+export const taskDisciplineEnum = pgEnum('task_discipline', [
+  'architecture',
+  'structural',
+  'mechanical',
+  'electrical',
+  'plumbing',
+  'civil',
+  'landscape',
+  'interior_design',
+  'general_contractor',
+  'project_management',
+  'safety',
+  'quality_control',
+  'procurement',
+  'logistics',
+  'other'
+]);
+
 export const pullTasks = pgTable("pull_tasks", {
   id: serial("id").primaryKey(),
   sessionId: integer("session_id").notNull().references(() => pullSessions.id, { onDelete: 'cascade' }),
@@ -422,6 +449,10 @@ export const pullTasks = pgTable("pull_tasks", {
   description: text("description"),
   order: integer("order").notNull().default(0),
   color: text("color"),
+  // Add trade and discipline fields for better task categorization
+  tradeId: integer("trade_id").references(() => trades.id),
+  discipline: taskDisciplineEnum("discipline"),
+  function: text("function"),
   scheduledStartDate: timestamp("scheduled_start_date"),
   scheduledEndDate: timestamp("scheduled_end_date"),
   actualStartDate: timestamp("actual_start_date"),
@@ -439,6 +470,10 @@ export const taskPrerequisites = pgTable("task_prerequisites", {
   id: serial("id").primaryKey(),
   taskId: integer("task_id").notNull().references(() => pullTasks.id, { onDelete: 'cascade' }),
   prerequisiteId: integer("prerequisite_id").notNull().references(() => pullTasks.id, { onDelete: 'cascade' }),
+  // Add relationship type for more detailed task dependencies
+  relationshipType: taskRelationshipTypeEnum("relationship_type").notNull().default("finish_to_start"),
+  // Optional lag time in days 
+  lagDays: integer("lag_days").default(0),
   createdAt: timestamp("created_at").defaultNow()
 });
 
