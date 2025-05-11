@@ -5,6 +5,7 @@ import { storage } from "./storage";
 import { z } from "zod";
 import WebSocket from "ws";
 import { predictConstraints, analyzeRisks } from "./services/openai";
+import pullPlanningRoutes from "./routes/pullPlanning";
 
 // Helper function to provide fallback AI suggestions
 function getFallbackSuggestions(pageType: string): any[] {
@@ -839,6 +840,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     }
   });
+  
+  // Add Pull Planning routes
+  apiRouter.use(pullPlanningRoutes);
   
   // Set up the API router
   app.use("/api", apiRouter);
