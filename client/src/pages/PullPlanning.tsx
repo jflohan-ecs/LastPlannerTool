@@ -1936,7 +1936,7 @@ export default function PullPlanning() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="">None</SelectItem>
+                        <SelectItem value="null">None</SelectItem>
                         {milestones?.map((milestone: any) => (
                           <SelectItem key={milestone.id} value={milestone.id.toString()}>
                             {milestone.name}
