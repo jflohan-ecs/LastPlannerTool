@@ -489,7 +489,7 @@ export default function LookaheadPlanning() {
                   <Filter className="mr-2 h-4 w-4" />
                   Filters
                 </Button>
-                <Link to={`/projects/${projectId}/pulls`}>
+                <Link to={`/projects/${projectId}/pull-planning`}>
                   <Button variant="outline" size="sm">
                     <MoveRight className="mr-2 h-4 w-4" />
                     Pull Planning

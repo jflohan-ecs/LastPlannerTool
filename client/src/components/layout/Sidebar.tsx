@@ -19,7 +19,7 @@ export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onL
     { path: "/projects", label: "Projects", icon: "assignment" },
     { path: "/milestones", label: "Milestones", icon: "timeline" },
     { path: "/pull-planning", label: "Pull Planning", icon: "calendar_today" },
-    { path: "/lookahead", label: "Lookahead", icon: "pending_actions" },
+    { path: "/lookahead-planning", label: "Lookahead Planning", icon: "pending_actions" },
     { path: "/tasks/prioritization", label: "Task Prioritization", icon: "drag_indicator" },
     { path: "/makeready", label: "Make-Ready", icon: "account_tree" },
     { path: "/constraints", label: "Constraints", icon: "error_outline" },
