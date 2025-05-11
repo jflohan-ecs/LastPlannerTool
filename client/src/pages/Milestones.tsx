@@ -866,8 +866,13 @@ export default function Milestones() {
                         type="number" 
                         min={1} 
                         max={5} 
-                        {...field}
-                        onChange={(e) => field.onChange(parseInt(e.target.value))}
+                        value={field.value?.toString() || ''}
+                        onChange={(e) => {
+                          const value = e.target.value ? parseInt(e.target.value) : null;
+                          field.onChange(value);
+                        }}
+                        onBlur={field.onBlur}
+                        ref={field.ref}
                       />
                     </FormControl>
                     <FormDescription>
@@ -1037,8 +1042,13 @@ export default function Milestones() {
                         type="number" 
                         min={1} 
                         max={5} 
-                        {...field}
-                        onChange={(e) => field.onChange(parseInt(e.target.value))}
+                        value={field.value?.toString() || ''}
+                        onChange={(e) => {
+                          const value = e.target.value ? parseInt(e.target.value) : null;
+                          field.onChange(value);
+                        }}
+                        onBlur={field.onBlur}
+                        ref={field.ref}
                       />
                     </FormControl>
                     <FormDescription>
