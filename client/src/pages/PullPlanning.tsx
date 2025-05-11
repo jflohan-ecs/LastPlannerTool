@@ -1206,7 +1206,7 @@ export default function PullPlanning() {
 
       {/* Add Task Dialog */}
       <Dialog open={isAddTaskDialogOpen} onOpenChange={setIsAddTaskDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
           <DialogHeader className="flex justify-between items-start">
             <div>
               <DialogTitle>Add New Task</DialogTitle>
