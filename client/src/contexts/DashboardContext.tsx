@@ -275,6 +275,13 @@ const availableWidgetTypes: WidgetConfig[] = [
     size: 'medium',
     position: { x: 0, y: 0 },
     visible: true,
+    config: {
+      timeRange: 'month',
+      metrics: ['ppc', 'constraints', 'variance'],
+      displayMode: 'cards',
+      showTrends: true,
+      colorScheme: 'default'
+    },
   },
   {
     id: 'ppc-metrics-chart',
