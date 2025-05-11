@@ -1,9 +1,12 @@
-import React, { useState, useRef } from 'react';
-import { Settings, Plus, Check, X, LayoutGrid, RotateCcw, Save, FolderOpen } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { Settings, Plus, Check, X, LayoutGrid, RotateCcw, Save, FolderOpen, Copy, Trash2, ShareIcon, Eye, User, Users, FileText } from 'lucide-react';
 import { useDashboard, WidgetConfig } from '@/contexts/DashboardContext';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 interface DashboardCustomizerProps {
   onClose?: () => void;
@@ -91,9 +94,10 @@ export default function DashboardCustomizer({ onClose }: DashboardCustomizerProp
         onValueChange={setActiveTab} 
         className="w-full"
       >
-        <TabsList className="grid w-full grid-cols-2 mb-4">
+        <TabsList className="grid w-full grid-cols-3 mb-4">
           <TabsTrigger value="widgets">Widgets</TabsTrigger>
           <TabsTrigger value="layouts">Layouts</TabsTrigger>
+          <TabsTrigger value="themes">Themes</TabsTrigger>
         </TabsList>
         
         <TabsContent value="widgets" className="space-y-6">
@@ -227,16 +231,81 @@ export default function DashboardCustomizer({ onClose }: DashboardCustomizerProp
                     key={name}
                     className="flex items-center justify-between p-2 rounded bg-gray-50 border border-gray-100"
                   >
-                    <span className="text-sm">{name}</span>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleLoadLayout(name)}
-                      className="h-8 px-2 text-xs"
-                    >
-                      <FolderOpen className="h-3 w-3 mr-1" />
-                      Load
-                    </Button>
+                    <div className="flex items-center">
+                      <span className="text-sm">{name}</span>
+                      
+                      {name === 'Default' && (
+                        <Badge variant="outline" className="ml-2 bg-blue-50 text-blue-600 text-xs">Default</Badge>
+                      )}
+                    </div>
+                    <div className="flex gap-1">
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleLoadLayout(name)}
+                              className="h-8 w-8 p-0"
+                            >
+                              <FolderOpen className="h-4 w-4" />
+                              <span className="sr-only">Load</span>
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Load layout</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                      
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                // Copy layout name to clipboard (implementation to be added)
+                                navigator.clipboard.writeText(name);
+                              }}
+                              className="h-8 w-8 p-0"
+                            >
+                              <Copy className="h-4 w-4" />
+                              <span className="sr-only">Share</span>
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Copy layout name</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                      
+                      {name !== 'Default' && (
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  // Delete layout implementation
+                                  if (window.confirm(`Are you sure you want to delete the layout "${name}"?`)) {
+                                    // Implementation will be added
+                                  }
+                                }}
+                                className="h-8 w-8 p-0 text-red-500 hover:text-red-600 hover:bg-red-50"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                                <span className="sr-only">Delete</span>
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Delete layout</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      )}
+                    </div>
                   </div>
                 ))
               )}
@@ -253,6 +322,96 @@ export default function DashboardCustomizer({ onClose }: DashboardCustomizerProp
               <LayoutGrid className="h-4 w-4 mr-1" />
               Manage Widgets
             </Button>
+          </div>
+        </TabsContent>
+        
+        <TabsContent value="themes" className="space-y-6">
+          {/* Dashboard themes section */}
+          <div>
+            <h4 className="text-sm font-medium text-gray-700 mb-2">Dashboard Themes</h4>
+            <div className="grid grid-cols-2 gap-2">
+              {['Default', 'Professional', 'Bold', 'Minimal', 'Focus'].map(theme => (
+                <div 
+                  key={theme}
+                  className={`p-3 rounded-md border cursor-pointer transition-all hover:border-blue-400 hover:shadow-sm ${theme === 'Default' ? 'border-blue-500 bg-blue-50' : 'border-gray-200'}`}
+                  onClick={() => {
+                    // Theme application logic will be added
+                    console.log(`Applying theme: ${theme}`);
+                  }}
+                >
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="font-medium text-sm">{theme}</span>
+                    {theme === 'Default' && <Check className="h-4 w-4 text-blue-500" />}
+                  </div>
+                  <div className="flex gap-1">
+                    {['#3b82f6', '#10b981', '#f97316', '#8b5cf6', '#f43f5e'].map((color, index) => (
+                      <div 
+                        key={color}
+                        className="w-4 h-4 rounded-full" 
+                        style={{ 
+                          backgroundColor: color,
+                          opacity: theme === 'Minimal' ? 0.7 : 1,
+                        }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          
+          {/* Color schemes section */}
+          <div>
+            <h4 className="text-sm font-medium text-gray-700 mb-2">Color Scheme</h4>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { name: 'Default', colors: ['#3b82f6', '#10b981', '#f97316', '#8b5cf6'] },
+                { name: 'Ocean', colors: ['#0ea5e9', '#0891b2', '#0e7490', '#155e75'] },
+                { name: 'Forest', colors: ['#16a34a', '#15803d', '#166534', '#14532d'] },
+                { name: 'Sunset', colors: ['#f97316', '#ea580c', '#c2410c', '#9a3412'] },
+                { name: 'Lavender', colors: ['#8b5cf6', '#7c3aed', '#6d28d9', '#5b21b6'] },
+                { name: 'Monochrome', colors: ['#1e293b', '#334155', '#475569', '#64748b'] }
+              ].map(scheme => (
+                <div 
+                  key={scheme.name}
+                  className={`p-2 rounded-md border cursor-pointer transition-all hover:border-blue-400 hover:shadow-sm ${scheme.name === 'Default' ? 'border-blue-500' : 'border-gray-200'}`}
+                  onClick={() => {
+                    // Color scheme application logic will be added
+                    console.log(`Applying scheme: ${scheme.name}`);
+                  }}
+                >
+                  <span className="text-xs font-medium block mb-1 text-center">{scheme.name}</span>
+                  <div className="flex gap-0.5 justify-center">
+                    {scheme.colors.map(color => (
+                      <div 
+                        key={color}
+                        className="w-3 h-3 rounded-full" 
+                        style={{ backgroundColor: color }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          
+          {/* Density options */}
+          <div>
+            <h4 className="text-sm font-medium text-gray-700 mb-2">Dashboard Density</h4>
+            <div className="flex gap-2">
+              {['Compact', 'Standard', 'Comfortable'].map(density => (
+                <button
+                  key={density}
+                  className={`px-3 py-2 rounded text-sm ${density === 'Standard' ? 'bg-blue-100 border-blue-200 text-blue-700' : 'bg-gray-100 border-gray-200 text-gray-700 hover:bg-gray-200'} border`}
+                  onClick={() => {
+                    // Density application logic will be added
+                    console.log(`Applying density: ${density}`);
+                  }}
+                >
+                  {density}
+                </button>
+              ))}
+            </div>
           </div>
         </TabsContent>
       </Tabs>

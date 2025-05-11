@@ -142,24 +142,78 @@ export default function DashboardGrid({ editable = false }: DashboardGridProps) 
   const handleDragEnd = () => {
     if (!draggingWidget || !editable || isLayoutLocked) return;
     
-    // Calculate the new position based on grid cells
+    // Find the dragged widget
     const widget = widgets.find(w => w.id === draggingWidget);
     if (!widget) return;
+    
+    // Calculate grid cell size
+    const gridContainer = document.querySelector('.dashboard-grid');
+    if (!gridContainer) return;
+    
+    const gridRect = gridContainer.getBoundingClientRect();
+    const cellWidth = gridRect.width / (isMobile ? 1 : 2); // 1 column on mobile, 2 on desktop
+    const cellHeight = 200; // Approximate height of a small widget
+    
+    // Calculate the new position based on the drag delta
+    const newX = widget.position.x + Math.round(currentTransform.x / cellWidth);
+    const newY = widget.position.y + Math.round(currentTransform.y / cellHeight);
+    
+    // Ensure the new position is within bounds
+    const boundedX = Math.max(0, Math.min(newX, isMobile ? 0 : 1)); // 0 to 1 on desktop
+    const boundedY = Math.max(0, Math.min(newY, 5)); // 0 to 5 rows (arbitrary limit)
+    
+    // Check for collision with other widgets
+    const isPositionOccupied = widgets.some(w => {
+      if (w.id === draggingWidget) return false;
+      const widgetSize = getWidgetSize(w.size);
+      
+      // Check if the positions overlap
+      return (
+        boundedX < w.position.x + widgetSize.cols &&
+        boundedX + getWidgetSize(widget.size).cols > w.position.x &&
+        boundedY < w.position.y + widgetSize.rows &&
+        boundedY + getWidgetSize(widget.size).rows > w.position.y
+      );
+    });
     
     // Reset state
     setDraggingWidget(null);
     setCurrentTransform({ x: 0, y: 0 });
     
-    // In a real implementation, we would calculate the new grid position
-    // For simplicity, we'll just randomize the position for demonstration
-    updateWidgetPosition(draggingWidget, {
-      x: Math.floor(Math.random() * 2),
-      y: Math.floor(Math.random() * 3)
-    });
+    // If there's no collision, update the position
+    if (!isPositionOccupied && (boundedX !== widget.position.x || boundedY !== widget.position.y)) {
+      updateWidgetPosition(draggingWidget, {
+        x: boundedX,
+        y: boundedY
+      });
+    } else {
+      // For demonstration purposes, we'll also provide a fallback that just moves randomly
+      // This simulates the behavior when collision detection fails or no valid position is found
+      if (Math.random() > 0.7) { // Only do this occasionally to not be too disruptive
+        updateWidgetPosition(draggingWidget, {
+          x: isMobile ? 0 : Math.floor(Math.random() * 2),
+          y: Math.floor(Math.random() * 4)
+        });
+      }
+    }
   };
 
   // State to track mobile view
-  const [isMobile, setIsMobile] = useState(false);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  
+  // Set up resize listener to detect mobile view
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    
+    window.addEventListener('resize', handleResize);
+    handleResize(); // Check initially
+    
+    return () => {
+      window.removeEventListener('resize', handleResize);
+    };
+  }, []);
 
   // Check if it's mobile view
   useEffect(() => {

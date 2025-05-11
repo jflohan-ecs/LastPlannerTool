@@ -1,10 +1,12 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
+export type WidgetSize = 'small' | 'medium' | 'large' | 'full';
+
 export interface WidgetConfig {
   id: string;
   type: string;
   title: string;
-  size: 'small' | 'medium' | 'large' | 'full';
+  size: WidgetSize;
   position: { x: number; y: number };
   visible: boolean;
   config?: {
@@ -14,10 +16,19 @@ export interface WidgetConfig {
   };
 }
 
+export interface DashboardTheme {
+  name: string;
+  colorScheme: string;
+  density: 'compact' | 'standard' | 'comfortable';
+  isDefault?: boolean;
+}
+
 interface DashboardContextProps {
   widgets: WidgetConfig[];
   availableWidgets: WidgetConfig[];
   expandedWidgets: string[];
+  currentTheme: DashboardTheme;
+  availableThemes: DashboardTheme[];
   addWidget: (widgetType: string) => void;
   removeWidget: (id: string) => void;
   updateWidgetPosition: (id: string, position: { x: number; y: number }) => void;
@@ -27,7 +38,11 @@ interface DashboardContextProps {
   resetDashboard: () => void;
   saveCurrentLayout: (layoutName: string) => void;
   loadSavedLayout: (layoutName: string) => void;
+  deleteSavedLayout: (layoutName: string) => void;
   getSavedLayouts: () => string[];
+  applyTheme: (themeName: string) => void;
+  setDensity: (density: 'compact' | 'standard' | 'comfortable') => void;
+  setColorScheme: (scheme: string) => void;
 }
 
 const DashboardContext = createContext<DashboardContextProps | undefined>(undefined);
@@ -346,9 +361,41 @@ const availableWidgetTypes: WidgetConfig[] = [
   },
 ];
 
+// Default themes
+const defaultThemes: DashboardTheme[] = [
+  {
+    name: 'Default',
+    colorScheme: 'default',
+    density: 'standard',
+    isDefault: true
+  },
+  {
+    name: 'Professional',
+    colorScheme: 'ocean',
+    density: 'compact'
+  },
+  {
+    name: 'Bold',
+    colorScheme: 'sunset',
+    density: 'standard'
+  },
+  {
+    name: 'Minimal',
+    colorScheme: 'monochrome',
+    density: 'standard'
+  },
+  {
+    name: 'Focus',
+    colorScheme: 'forest',
+    density: 'comfortable'
+  }
+];
+
 export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [widgets, setWidgets] = useState<WidgetConfig[]>([]);
   const [expandedWidgets, setExpandedWidgets] = useState<string[]>([]);
+  const [currentTheme, setCurrentTheme] = useState<DashboardTheme>(defaultThemes[0]);
+  const [availableThemes, setAvailableThemes] = useState<DashboardTheme[]>(defaultThemes);
   
   // Initialize widgets from localStorage or use defaults
   useEffect(() => {
@@ -362,6 +409,28 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
     } else {
       setWidgets(defaultWidgets);
+    }
+    
+    // Load saved theme settings
+    const savedTheme = localStorage.getItem('dashboard-theme');
+    if (savedTheme) {
+      try {
+        const themeData = JSON.parse(savedTheme);
+        setCurrentTheme(themeData);
+      } catch (error) {
+        console.error('Failed to parse saved theme', error);
+      }
+    }
+    
+    // Load custom themes if any
+    const savedThemes = localStorage.getItem('dashboard-custom-themes');
+    if (savedThemes) {
+      try {
+        const customThemes = JSON.parse(savedThemes);
+        setAvailableThemes([...defaultThemes, ...customThemes]);
+      } catch (error) {
+        console.error('Failed to parse custom themes', error);
+      }
     }
   }, []);
 
@@ -479,6 +548,66 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       return [];
     }
   };
+  
+  const deleteSavedLayout = (layoutName: string) => {
+    try {
+      if (layoutName === 'Default') return; // Can't delete default layout
+      
+      const savedLayouts = localStorage.getItem('dashboard-layouts');
+      if (!savedLayouts) return;
+      
+      const layouts = JSON.parse(savedLayouts);
+      if (layouts[layoutName]) {
+        delete layouts[layoutName];
+        localStorage.setItem('dashboard-layouts', JSON.stringify(layouts));
+      }
+    } catch (error) {
+      console.error('Failed to delete layout', error);
+    }
+  };
+  
+  // Theme-related methods
+  const applyTheme = (themeName: string) => {
+    const theme = availableThemes.find(t => t.name === themeName);
+    if (!theme) return;
+    
+    setCurrentTheme(theme);
+    localStorage.setItem('dashboard-theme', JSON.stringify(theme));
+    
+    // Apply theme classes to root element or implement CSS variables
+    document.documentElement.dataset.theme = themeName.toLowerCase();
+    document.documentElement.dataset.colorScheme = theme.colorScheme;
+    document.documentElement.dataset.density = theme.density;
+    
+    console.log(`Applied theme: ${themeName}`);
+  };
+  
+  const setDensity = (density: 'compact' | 'standard' | 'comfortable') => {
+    const updatedTheme = { ...currentTheme, density };
+    setCurrentTheme(updatedTheme);
+    localStorage.setItem('dashboard-theme', JSON.stringify(updatedTheme));
+    
+    document.documentElement.dataset.density = density;
+    console.log(`Applied density: ${density}`);
+  };
+  
+  const setColorScheme = (colorScheme: string) => {
+    const updatedTheme = { ...currentTheme, colorScheme };
+    setCurrentTheme(updatedTheme);
+    localStorage.setItem('dashboard-theme', JSON.stringify(updatedTheme));
+    
+    document.documentElement.dataset.colorScheme = colorScheme;
+    console.log(`Applied color scheme: ${colorScheme}`);
+  };
+  
+  // Apply theme when it changes
+  useEffect(() => {
+    if (currentTheme) {
+      document.documentElement.dataset.theme = currentTheme.name.toLowerCase();
+      document.documentElement.dataset.colorScheme = currentTheme.colorScheme;
+      document.documentElement.dataset.density = currentTheme.density;
+    }
+  }, [currentTheme]);
 
   // Make this function available in the browser console for development/testing
   if (typeof window !== 'undefined') {
