@@ -92,6 +92,9 @@ const pullSessionSchema = z.object({
   name: z.string().min(1, "Session name is required"),
   projectId: z.number(),
   targetDate: z.date(),
+  startDate: z.date().optional(),
+  endDate: z.date().optional(),
+  timeHorizon: z.enum(['phase_planning', 'lookahead_6week', 'lookahead_2week', 'weekly_work_plan', 'daily_planning']).default('weekly_work_plan'),
   description: z.string().optional().nullable(),
   milestoneId: z.number().optional().nullable(),
 });
@@ -421,6 +424,9 @@ export default function PullPlanning() {
       name: '',
       projectId: parseInt(projectId),
       targetDate: new Date(),
+      startDate: new Date(),
+      endDate: addDays(new Date(), 7),
+      timeHorizon: 'weekly_work_plan',
       description: '',
       milestoneId: null
     }
