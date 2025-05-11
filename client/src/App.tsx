@@ -19,6 +19,8 @@ import LookaheadPlanning from "@/pages/LookaheadPlanning";
 import DailyPlanning from "@/pages/DailyPlanning";
 import VarianceAnalysisPage from "@/pages/VarianceAnalysisPage";
 import TaskVisualizationPage from "@/pages/TaskVisualizationPage";
+import Metrics from "@/pages/Metrics";
+import Settings from "@/pages/Settings";
 import Login from "@/pages/Login";
 import AppLayout from "@/components/layout/AppLayout";
 import { BottomNav } from "@/components/layout/BottomNav";
@@ -114,6 +116,8 @@ function App() {
                 <Route path="/variance-analysis" component={VarianceAnalysisPage} />
                 <Route path="/ai/constraint-prediction" component={ConstraintPrediction} />
                 <Route path="/ai/risk-analysis" component={RiskAnalysis} />
+                <Route path="/metrics" component={Metrics} />
+                <Route path="/settings" component={Settings} />
                 <Route component={NotFound} />
               </Switch>
               <BottomNav />
