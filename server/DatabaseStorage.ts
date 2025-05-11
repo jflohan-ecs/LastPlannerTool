@@ -13,9 +13,12 @@ import {
   Constraint, InsertConstraint, constraints,
   Commitment, InsertCommitment, commitments,
   VarianceLog, InsertVarianceLog, varianceLogs,
-  Milestone, InsertMilestone, milestones
+  Milestone, InsertMilestone, milestones,
+  PullSession, InsertPullSession, pullSessions,
+  PullTask, InsertPullTask, pullTasks,
+  TaskPrerequisite, InsertTaskPrerequisite, taskPrerequisites
 } from '@shared/schema';
-import { eq, and, between } from 'drizzle-orm';
+import { eq, and, between, inArray } from 'drizzle-orm';
 
 export class DatabaseStorage implements IStorage {
   // Users
@@ -342,6 +345,117 @@ export class DatabaseStorage implements IStorage {
   
   async deleteMilestone(id: number): Promise<boolean> {
     await db.delete(milestones).where(eq(milestones.id, id));
+    return true;
+  }
+
+  // Pull Planning Sessions
+  async getPullSessionsByProject(projectId: number): Promise<PullSession[]> {
+    return await db
+      .select()
+      .from(pullSessions)
+      .where(eq(pullSessions.projectId, projectId));
+  }
+  
+  async getPullSession(id: number): Promise<PullSession | undefined> {
+    const [session] = await db
+      .select()
+      .from(pullSessions)
+      .where(eq(pullSessions.id, id));
+    return session;
+  }
+  
+  async createPullSession(session: InsertPullSession): Promise<PullSession> {
+    const [createdSession] = await db
+      .insert(pullSessions)
+      .values(session)
+      .returning();
+    return createdSession;
+  }
+  
+  async updatePullSession(id: number, session: Partial<InsertPullSession>): Promise<PullSession | undefined> {
+    const [updatedSession] = await db
+      .update(pullSessions)
+      .set(session)
+      .where(eq(pullSessions.id, id))
+      .returning();
+    return updatedSession;
+  }
+  
+  async deletePullSession(id: number): Promise<boolean> {
+    await db.delete(pullSessions).where(eq(pullSessions.id, id));
+    return true;
+  }
+  
+  // Pull Planning Tasks
+  async getPullTasksBySession(sessionId: number): Promise<PullTask[]> {
+    return await db
+      .select()
+      .from(pullTasks)
+      .where(eq(pullTasks.sessionId, sessionId))
+      .orderBy(pullTasks.order);
+  }
+  
+  async createPullTask(task: InsertPullTask): Promise<PullTask> {
+    const [createdTask] = await db
+      .insert(pullTasks)
+      .values(task)
+      .returning();
+    return createdTask;
+  }
+  
+  async updatePullTask(id: number, task: Partial<InsertPullTask>): Promise<PullTask | undefined> {
+    const [updatedTask] = await db
+      .update(pullTasks)
+      .set(task)
+      .where(eq(pullTasks.id, id))
+      .returning();
+    return updatedTask;
+  }
+  
+  async deletePullTask(id: number): Promise<boolean> {
+    await db.delete(pullTasks).where(eq(pullTasks.id, id));
+    return true;
+  }
+  
+  // Task Prerequisites
+  async getTaskPrerequisites(taskId: number): Promise<PullTask[]> {
+    const prerequisites = await db
+      .select({
+        id: taskPrerequisites.prerequisiteId
+      })
+      .from(taskPrerequisites)
+      .where(eq(taskPrerequisites.taskId, taskId));
+    
+    if (prerequisites.length === 0) {
+      return [];
+    }
+    
+    return await db
+      .select()
+      .from(pullTasks)
+      .where(inArray(pullTasks.id, prerequisites.map(p => p.id)));
+  }
+  
+  async addTaskPrerequisite(taskId: number, prerequisiteId: number): Promise<TaskPrerequisite> {
+    const [prerequisite] = await db
+      .insert(taskPrerequisites)
+      .values({
+        taskId,
+        prerequisiteId
+      })
+      .returning();
+    return prerequisite;
+  }
+  
+  async removeTaskPrerequisite(taskId: number, prerequisiteId: number): Promise<boolean> {
+    await db
+      .delete(taskPrerequisites)
+      .where(
+        and(
+          eq(taskPrerequisites.taskId, taskId),
+          eq(taskPrerequisites.prerequisiteId, prerequisiteId)
+        )
+      );
     return true;
   }
 }
