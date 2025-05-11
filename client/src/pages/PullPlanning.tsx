@@ -58,6 +58,11 @@ import {
   ChevronRight,
   ArrowRightLeft,
   Users,
+  FileUp,
+  Upload,
+  Download,
+  Check,
+  FileCheck,
   Clock,
   Calendar as CalendarIcon2,
   Flag,
@@ -1160,7 +1165,7 @@ export default function PullPlanning() {
                         setIsImportDialogOpen(true);
                       }}
                     >
-                      <FileUp className="mr-2 h-4 w-4" /> Import
+                      <Upload className="mr-2 h-4 w-4" /> Import
                     </Button>
                   </div>
                 </div>
@@ -2391,6 +2396,172 @@ export default function PullPlanning() {
               </DialogFooter>
             </form>
           </Form>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Import Tasks Dialog */}
+      <Dialog open={isImportDialogOpen} onOpenChange={setIsImportDialogOpen}>
+        <DialogContent className="sm:max-w-[650px] max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Import Tasks</DialogTitle>
+            <DialogDescription>
+              Upload an Excel or CSV file to import multiple tasks at once.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <Tabs defaultValue="upload" className="mt-4">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="upload">Upload File</TabsTrigger>
+              <TabsTrigger value="preview" disabled={importedData.length === 0}>Preview Data</TabsTrigger>
+            </TabsList>
+            <TabsContent value="upload" className="py-4">
+              <div className="space-y-4">
+                <div className="flex flex-col space-y-2">
+                  <Label htmlFor="importType">File Type</Label>
+                  <Select value={importType} onValueChange={(value) => setImportType(value as any)}>
+                    <SelectTrigger id="importType">
+                      <SelectValue placeholder="Select file type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="excel">Excel (.xlsx, .xls)</SelectItem>
+                      <SelectItem value="csv">CSV (.csv)</SelectItem>
+                      <SelectItem value="msproject" disabled>MS Project (.mpp)</SelectItem>
+                      <SelectItem value="p6" disabled>Oracle P6 (.xer)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div className="flex flex-col space-y-2">
+                  <Label htmlFor="file">File Upload</Label>
+                  <div 
+                    className="border-2 border-dashed rounded-md p-8 text-center cursor-pointer hover:bg-accent transition-colors duration-200"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Upload className="h-10 w-10 mb-4 mx-auto text-muted-foreground" />
+                    <p className="text-sm font-medium mb-1">
+                      Click to upload or drag and drop
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {importType === 'excel' && 'Excel (.xlsx, .xls)'}
+                      {importType === 'csv' && 'CSV (.csv)'}
+                      {importType === 'msproject' && 'MS Project (.mpp)'}
+                      {importType === 'p6' && 'Oracle P6 (.xer)'}
+                    </p>
+                    <input 
+                      ref={fileInputRef}
+                      type="file" 
+                      id="file" 
+                      accept={
+                        importType === 'excel' ? '.xlsx,.xls' 
+                        : importType === 'csv' ? '.csv' 
+                        : importType === 'msproject' ? '.mpp' 
+                        : '.xer,.xml'
+                      }
+                      className="hidden"
+                      onChange={handleFileUpload}
+                    />
+                  </div>
+                </div>
+                
+                {importErrors.length > 0 && (
+                  <div className="rounded-md bg-destructive/10 p-4 mt-4">
+                    <div className="flex items-start">
+                      <div className="flex-shrink-0">
+                        <svg className="h-5 w-5 text-destructive" viewBox="0 0 20 20" fill="currentColor">
+                          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                        </svg>
+                      </div>
+                      <div className="ml-3">
+                        <h3 className="text-sm font-medium text-destructive">Import Errors</h3>
+                        <div className="mt-2 text-sm text-destructive/80">
+                          <ul className="list-disc pl-5 space-y-1">
+                            {importErrors.map((error, index) => (
+                              <li key={index}>{error}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+            
+            <TabsContent value="preview" className="py-4">
+              {importedData.length > 0 ? (
+                <div className="space-y-4">
+                  <div className="rounded-md bg-muted p-4">
+                    <div className="text-sm">
+                      <span className="font-medium">Ready to import:</span> {importedData.length} tasks
+                    </div>
+                  </div>
+                  
+                  <div className="border rounded-md overflow-x-auto">
+                    <table className="min-w-full divide-y divide-border">
+                      <thead className="bg-muted">
+                        <tr>
+                          <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Name</th>
+                          <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Responsible</th>
+                          <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Duration</th>
+                          <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-card divide-y divide-border">
+                        {importedData.slice(0, 10).map((task, index) => (
+                          <tr key={index}>
+                            <td className="px-4 py-2 whitespace-nowrap text-sm">{task.name}</td>
+                            <td className="px-4 py-2 whitespace-nowrap text-sm">{task.responsible || '-'}</td>
+                            <td className="px-4 py-2 whitespace-nowrap text-sm">{task.duration} days</td>
+                            <td className="px-4 py-2 whitespace-nowrap text-sm">
+                              <Badge variant={
+                                task.status === 'completed' ? 'success' :
+                                task.status === 'in_progress' ? 'default' :
+                                task.status === 'blocked' ? 'destructive' :
+                                'outline'
+                              }>
+                                {task.status.replace('_', ' ')}
+                              </Badge>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  
+                  {importedData.length > 10 && (
+                    <div className="text-xs text-muted-foreground text-center">
+                      Showing 10 of {importedData.length} tasks
+                    </div>
+                  )}
+                  
+                  <div className="mt-4 flex justify-end">
+                    <Button 
+                      onClick={() => batchCreateTasksMutation.mutate(importedData)} 
+                      disabled={batchCreateTasksMutation.isPending}
+                    >
+                      {batchCreateTasksMutation.isPending ? (
+                        <>
+                          <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-background" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                          </svg>
+                          Importing...
+                        </>
+                      ) : (
+                        <>
+                          <Check className="mr-2 h-4 w-4" /> Import All Tasks
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-8 text-muted-foreground">
+                  No data imported yet. Upload a file first.
+                </div>
+              )}
+            </TabsContent>
+          </Tabs>
         </DialogContent>
       </Dialog>
     </div>
