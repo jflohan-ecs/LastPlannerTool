@@ -121,6 +121,7 @@ export interface IStorage {
   deleteMilestone(id: number): Promise<boolean>;
   
   // Pull Planning Sessions
+  getPullSessions(): Promise<PullSession[]>;
   getPullSessionsByProject(projectId: number): Promise<PullSession[]>;
   getPullSession(id: number): Promise<PullSession | undefined>;
   createPullSession(session: InsertPullSession): Promise<PullSession>;
@@ -129,13 +130,19 @@ export interface IStorage {
   
   // Pull Planning Tasks
   getPullTasksBySession(sessionId: number): Promise<PullTask[]>;
+  getPullTask(id: number): Promise<PullTask | undefined>;
   createPullTask(task: InsertPullTask): Promise<PullTask>;
   updatePullTask(id: number, task: Partial<InsertPullTask>): Promise<PullTask | undefined>;
   deletePullTask(id: number): Promise<boolean>;
   
   // Task Prerequisites
-  getTaskPrerequisites(taskId: number): Promise<PullTask[]>;
-  addTaskPrerequisite(taskId: number, prerequisiteId: number): Promise<TaskPrerequisite>;
+  getTaskPrerequisites(taskId: number): Promise<TaskPrerequisite[]>;
+  addTaskPrerequisite(
+    taskId: number, 
+    prerequisiteId: number, 
+    relationshipType?: 'finish_to_start' | 'start_to_start' | 'finish_to_finish' | 'start_to_finish',
+    lagDays?: number
+  ): Promise<TaskPrerequisite>;
   removeTaskPrerequisite(taskId: number, prerequisiteId: number): Promise<boolean>;
 }
 

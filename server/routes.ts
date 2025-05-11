@@ -718,6 +718,249 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Pull Planning API Routes
+  
+  // Get all pull sessions
+  apiRouter.get("/pull-sessions", async (req: Request, res: Response) => {
+    try {
+      const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : undefined;
+      const sessions = projectId 
+        ? await storage.getPullSessionsByProject(projectId)
+        : await storage.getPullSessions();
+      
+      return res.status(200).json(sessions);
+    } catch (error) {
+      console.error("Error fetching pull sessions:", error);
+      return res.status(500).json({ message: "Failed to fetch pull sessions" });
+    }
+  });
+  
+  // Get a specific pull session
+  apiRouter.get("/pull-sessions/:id", async (req: Request, res: Response) => {
+    try {
+      const sessionId = parseInt(req.params.id);
+      const session = await storage.getPullSession(sessionId);
+      
+      if (!session) {
+        return res.status(404).json({ message: "Pull session not found" });
+      }
+      
+      return res.status(200).json(session);
+    } catch (error) {
+      console.error("Error fetching pull session:", error);
+      return res.status(500).json({ message: "Failed to fetch pull session" });
+    }
+  });
+  
+  // Create a new pull session
+  apiRouter.post("/pull-sessions", async (req: Request, res: Response) => {
+    try {
+      const sessionInput = req.body;
+      const newSession = await storage.createPullSession(sessionInput);
+      
+      return res.status(201).json(newSession);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.format() });
+      }
+      console.error("Error creating pull session:", error);
+      return res.status(500).json({ message: "Failed to create pull session" });
+    }
+  });
+  
+  // Update a pull session
+  apiRouter.patch("/pull-sessions/:id", async (req: Request, res: Response) => {
+    try {
+      const sessionId = parseInt(req.params.id);
+      const sessionInput = req.body;
+      const updatedSession = await storage.updatePullSession(sessionId, sessionInput);
+      
+      if (!updatedSession) {
+        return res.status(404).json({ message: "Pull session not found" });
+      }
+      
+      return res.status(200).json(updatedSession);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.format() });
+      }
+      console.error("Error updating pull session:", error);
+      return res.status(500).json({ message: "Failed to update pull session" });
+    }
+  });
+  
+  // Delete a pull session
+  apiRouter.delete("/pull-sessions/:id", async (req: Request, res: Response) => {
+    try {
+      const sessionId = parseInt(req.params.id);
+      const success = await storage.deletePullSession(sessionId);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Pull session not found" });
+      }
+      
+      return res.status(200).json({ message: "Pull session deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting pull session:", error);
+      return res.status(500).json({ message: "Failed to delete pull session" });
+    }
+  });
+  
+  // Get tasks for a specific pull session
+  apiRouter.get("/pull-sessions/:sessionId/tasks", async (req: Request, res: Response) => {
+    try {
+      const sessionId = parseInt(req.params.sessionId);
+      const tasks = await storage.getPullTasksBySession(sessionId);
+      
+      return res.status(200).json(tasks);
+    } catch (error) {
+      console.error("Error fetching tasks:", error);
+      return res.status(500).json({ message: "Failed to fetch tasks" });
+    }
+  });
+  
+  // Get specific pull task
+  apiRouter.get("/pull-tasks/:id", async (req: Request, res: Response) => {
+    try {
+      const taskId = parseInt(req.params.id);
+      const task = await storage.getPullTask(taskId);
+      
+      if (!task) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+      
+      return res.status(200).json(task);
+    } catch (error) {
+      console.error("Error fetching task:", error);
+      return res.status(500).json({ message: "Failed to fetch task" });
+    }
+  });
+  
+  // Create a new pull task
+  apiRouter.post("/pull-tasks", async (req: Request, res: Response) => {
+    try {
+      const taskInput = req.body;
+      const newTask = await storage.createPullTask(taskInput);
+      
+      return res.status(201).json(newTask);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.format() });
+      }
+      console.error("Error creating task:", error);
+      return res.status(500).json({ message: "Failed to create task" });
+    }
+  });
+  
+  // Update a pull task
+  apiRouter.patch("/pull-tasks/:id", async (req: Request, res: Response) => {
+    try {
+      const taskId = parseInt(req.params.id);
+      const taskInput = req.body;
+      const updatedTask = await storage.updatePullTask(taskId, taskInput);
+      
+      if (!updatedTask) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+      
+      return res.status(200).json(updatedTask);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.format() });
+      }
+      console.error("Error updating task:", error);
+      return res.status(500).json({ message: "Failed to update task" });
+    }
+  });
+  
+  // Delete a pull task
+  apiRouter.delete("/pull-tasks/:id", async (req: Request, res: Response) => {
+    try {
+      const taskId = parseInt(req.params.id);
+      const success = await storage.deletePullTask(taskId);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+      
+      return res.status(200).json({ message: "Task deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting task:", error);
+      return res.status(500).json({ message: "Failed to delete task" });
+    }
+  });
+  
+  // Task prerequisites (dependencies)
+  
+  // Get prerequisites for a specific task
+  apiRouter.get("/pull-tasks/:taskId/prerequisites", async (req: Request, res: Response) => {
+    try {
+      const taskId = parseInt(req.params.taskId);
+      const prerequisites = await storage.getTaskPrerequisites(taskId);
+      
+      return res.status(200).json(prerequisites);
+    } catch (error) {
+      console.error("Error fetching task prerequisites:", error);
+      return res.status(500).json({ message: "Failed to fetch task prerequisites" });
+    }
+  });
+  
+  // Get all task prerequisites for a session
+  apiRouter.get("/pull-sessions/:sessionId/task-prerequisites", async (req: Request, res: Response) => {
+    try {
+      const sessionId = parseInt(req.params.sessionId);
+      const tasks = await storage.getPullTasksBySession(sessionId);
+      const prerequisites = [];
+      
+      // Collect all prerequisites for each task in the session
+      for (const task of tasks) {
+        const taskPrerequisites = await storage.getTaskPrerequisites(task.id);
+        prerequisites.push(...taskPrerequisites);
+      }
+      
+      return res.status(200).json(prerequisites);
+    } catch (error) {
+      console.error("Error fetching session prerequisites:", error);
+      return res.status(500).json({ message: "Failed to fetch session prerequisites" });
+    }
+  });
+  
+  // Add a task prerequisite
+  apiRouter.post("/task-prerequisites", async (req: Request, res: Response) => {
+    try {
+      const { taskId, prerequisiteId, relationshipType, lagDays } = req.body;
+      const prerequisite = await storage.addTaskPrerequisite(
+        parseInt(taskId), 
+        parseInt(prerequisiteId),
+        relationshipType,
+        lagDays
+      );
+      
+      return res.status(201).json(prerequisite);
+    } catch (error) {
+      console.error("Error adding task prerequisite:", error);
+      return res.status(500).json({ message: "Failed to add task prerequisite" });
+    }
+  });
+  
+  // Remove a task prerequisite
+  apiRouter.delete("/task-prerequisites/:taskId/:prerequisiteId", async (req: Request, res: Response) => {
+    try {
+      const taskId = parseInt(req.params.taskId);
+      const prerequisiteId = parseInt(req.params.prerequisiteId);
+      const success = await storage.removeTaskPrerequisite(taskId, prerequisiteId);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Task prerequisite not found" });
+      }
+      
+      return res.status(200).json({ message: "Task prerequisite removed successfully" });
+    } catch (error) {
+      console.error("Error removing task prerequisite:", error);
+      return res.status(500).json({ message: "Failed to remove task prerequisite" });
+    }
+  });
+  
   apiRouter.delete("/milestones/:id", async (req: Request, res: Response) => {
     try {
       const milestoneId = parseInt(req.params.id);

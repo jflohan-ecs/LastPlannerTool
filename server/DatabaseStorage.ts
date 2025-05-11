@@ -418,30 +418,28 @@ export class DatabaseStorage implements IStorage {
   }
   
   // Task Prerequisites
-  async getTaskPrerequisites(taskId: number): Promise<PullTask[]> {
+  async getTaskPrerequisites(taskId: number): Promise<TaskPrerequisite[]> {
     const prerequisites = await db
-      .select({
-        id: taskPrerequisites.prerequisiteId
-      })
+      .select()
       .from(taskPrerequisites)
       .where(eq(taskPrerequisites.taskId, taskId));
     
-    if (prerequisites.length === 0) {
-      return [];
-    }
-    
-    return await db
-      .select()
-      .from(pullTasks)
-      .where(inArray(pullTasks.id, prerequisites.map(p => p.id)));
+    return prerequisites;
   }
   
-  async addTaskPrerequisite(taskId: number, prerequisiteId: number): Promise<TaskPrerequisite> {
+  async addTaskPrerequisite(
+    taskId: number, 
+    prerequisiteId: number, 
+    relationshipType: 'finish_to_start' | 'start_to_start' | 'finish_to_finish' | 'start_to_finish' = 'finish_to_start',
+    lagDays: number = 0
+  ): Promise<TaskPrerequisite> {
     const [prerequisite] = await db
       .insert(taskPrerequisites)
       .values({
         taskId,
-        prerequisiteId
+        prerequisiteId,
+        relationshipType,
+        lagDays
       })
       .returning();
     return prerequisite;
