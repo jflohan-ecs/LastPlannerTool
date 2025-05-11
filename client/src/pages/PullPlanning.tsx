@@ -48,6 +48,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import { Slider } from '@/components/ui/slider';
+import { Label } from '@/components/ui/label';
 
 // Icons
 import {
@@ -2514,7 +2515,7 @@ export default function PullPlanning() {
                             <td className="px-4 py-2 whitespace-nowrap text-sm">{task.duration} days</td>
                             <td className="px-4 py-2 whitespace-nowrap text-sm">
                               <Badge variant={
-                                task.status === 'completed' ? 'success' :
+                                task.status === 'completed' ? 'secondary' :
                                 task.status === 'in_progress' ? 'default' :
                                 task.status === 'blocked' ? 'destructive' :
                                 'outline'
