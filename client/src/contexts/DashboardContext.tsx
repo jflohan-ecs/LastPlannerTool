@@ -88,6 +88,15 @@ const defaultWidgets: WidgetConfig[] = [
     size: 'large',
     position: { x: 0, y: 2 },
     visible: true,
+    config: {
+      dataRange: 'week',
+      displayMode: 'chart',
+      showLabels: true,
+      showLegend: true,
+      colorScheme: 'default',
+      sortBy: 'date',
+      sortOrder: 'desc'
+    },
   },
   {
     id: 'variance-reasons-chart',
@@ -96,6 +105,15 @@ const defaultWidgets: WidgetConfig[] = [
     size: 'large',
     position: { x: 1, y: 2 },
     visible: true,
+    config: {
+      dataRange: 'month',
+      displayMode: 'chart',
+      showLabels: true,
+      showLegend: true,
+      colorScheme: 'blue',
+      sortBy: 'frequency',
+      sortOrder: 'desc'
+    },
   },
   {
     id: 'process-flow',
@@ -104,6 +122,12 @@ const defaultWidgets: WidgetConfig[] = [
     size: 'medium',
     position: { x: 0, y: 3 },
     visible: true,
+    config: {
+      flowDirection: 'horizontal',
+      showLabels: true,
+      highlightActive: true,
+      colorScheme: 'default'
+    },
   },
   {
     id: 'readiness-table',
@@ -112,6 +136,13 @@ const defaultWidgets: WidgetConfig[] = [
     size: 'medium',
     position: { x: 1, y: 3 },
     visible: true,
+    config: {
+      maxItems: 5,
+      displayMode: 'table',
+      filterByStatus: ['at_risk', 'not_ready'],
+      sortBy: 'dueDate',
+      sortOrder: 'asc'
+    },
   },
   {
     id: 'constraints-summary',
@@ -120,6 +151,13 @@ const defaultWidgets: WidgetConfig[] = [
     size: 'medium',
     position: { x: 0, y: 4 },
     visible: true,
+    config: {
+      groupBy: 'type',
+      displayMode: 'cards',
+      showCounts: true,
+      filterByStatus: ['in_progress', 'blocked'],
+      colorScheme: 'default'
+    },
   },
   {
     id: 'performance-metrics',
@@ -128,6 +166,13 @@ const defaultWidgets: WidgetConfig[] = [
     size: 'small',
     position: { x: 1, y: 4 },
     visible: true,
+    config: {
+      timeRange: 'month',
+      metrics: ['ppc', 'constraints', 'variance'],
+      displayMode: 'cards',
+      showTrends: true,
+      colorScheme: 'default'
+    },
   },
 ];
 
