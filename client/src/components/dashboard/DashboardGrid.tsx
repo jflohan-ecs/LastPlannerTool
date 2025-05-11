@@ -238,9 +238,9 @@ export default function DashboardGrid({ editable = false }: DashboardGridProps) 
               widgetConfig={widget}
               canConfigure={editable}
             >
-              <React.Fragment key={`widget-content-${widget.id}`}>
+              <div key={`widget-content-${widget.id}`} className="w-full h-full">
                 {getWidgetComponent(widget)}
-              </React.Fragment>
+              </div>
             </Widget>
           </div>
         );
