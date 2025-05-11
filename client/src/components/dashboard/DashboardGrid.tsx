@@ -30,6 +30,11 @@ export default function DashboardGrid({ editable = false }: DashboardGridProps) 
   const [startPosition, setStartPosition] = useState({ x: 0, y: 0 });
   const [currentTransform, setCurrentTransform] = useState({ x: 0, y: 0 });
   
+  // For debugging
+  useEffect(() => {
+    console.log("Widgets in DashboardGrid:", widgets);
+  }, [widgets]);
+  
   const dragHandleRefs = useRef<{ [key: string]: React.RefObject<HTMLDivElement> }>({});
 
   // Initialize drag handle refs for each widget
