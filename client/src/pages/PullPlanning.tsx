@@ -691,14 +691,16 @@ export default function PullPlanning() {
                     <Button
                       key={session.id}
                       variant={selectedSession?.id === session.id ? "default" : "outline"}
-                      className="w-full justify-start h-auto py-3 px-4"
+                      className="w-full justify-start h-auto py-3 px-4 min-h-[70px]"
                       onClick={() => setSelectedSession(session)}
                     >
-                      <div className="flex flex-col items-start">
-                        <span className="font-medium">{session.name}</span>
-                        <span className="text-xs text-muted-foreground mt-1">
+                      <div className="flex flex-col items-start w-full">
+                        <span className="font-medium truncate w-full text-left">{session.name}</span>
+                        <span className="text-xs mt-1 w-full text-left" style={{ 
+                          color: selectedSession?.id === session.id ? "white" : "var(--muted-foreground)" 
+                        }}>
                           {session.targetDate ? 
-                            `Target: ${format(new Date(session.targetDate), 'MMM d, yyyy')}` : 
+                            `Target: ${format(new Date(session.targetDate), 'dd/MM/yyyy')}` : 
                             'No target date'}
                         </span>
                       </div>
@@ -816,12 +818,23 @@ export default function PullPlanning() {
                               setSelectedTask(null);
                             }}
                           >
+                            <Eye className="mr-2 h-4 w-4" />
                             View Mode
                           </Button>
                           <Button 
                             variant={taskRelationshipMode === 'add' ? "default" : "outline"} 
                             size="sm"
-                            onClick={() => setTaskRelationshipMode('add')}
+                            onClick={() => {
+                              if (selectedTask) {
+                                setTaskRelationshipMode(taskRelationshipMode === 'add' ? 'view' : 'add');
+                              } else {
+                                toast({
+                                  title: "No task selected",
+                                  description: "Please select a task first to set dependencies",
+                                  variant: "default"
+                                });
+                              }
+                            }}
                             disabled={!selectedTask}
                           >
                             <ArrowRightLeft className="mr-2 h-4 w-4" /> 
