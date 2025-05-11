@@ -46,6 +46,12 @@ const widgetConfigSchema = z.object({
   showLabels: z.boolean().optional(),
   colorScheme: z.enum(['default', 'blue', 'green', 'orange', 'purple']).optional(),
   dataRange: z.enum(['day', 'week', 'month', 'quarter', 'year']).optional(),
+  showLegend: z.boolean().optional(),
+  displayMode: z.enum(['chart', 'table', 'cards', 'timeline']).optional(),
+  detailLevel: z.enum(['high', 'medium', 'low']).optional(),
+  sortBy: z.enum(['date', 'priority', 'status', 'name', 'progress']).optional(),
+  sortOrder: z.enum(['asc', 'desc']).optional(),
+  alertThreshold: z.number().min(0).max(100).optional(),
 });
 
 type WidgetConfigFormValues = z.infer<typeof widgetConfigSchema>;
