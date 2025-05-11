@@ -965,11 +965,16 @@ export default function PullPlanning() {
       {/* Create Session Dialog */}
       <Dialog open={isAddSessionDialogOpen} onOpenChange={setIsAddSessionDialogOpen}>
         <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
-            <DialogTitle>Create New Pull Planning Session</DialogTitle>
-            <DialogDescription>
-              Create a new pull planning session for collaborative task sequence planning.
-            </DialogDescription>
+          <DialogHeader className="flex justify-between items-start">
+            <div>
+              <DialogTitle>Create New Pull Planning Session</DialogTitle>
+              <DialogDescription>
+                Create a new pull planning session for collaborative task sequence planning.
+              </DialogDescription>
+            </div>
+            <Button variant="ghost" size="icon" onClick={() => setIsAddSessionDialogOpen(false)}>
+              <X className="h-4 w-4" />
+            </Button>
           </DialogHeader>
           
           <Form {...sessionForm}>
