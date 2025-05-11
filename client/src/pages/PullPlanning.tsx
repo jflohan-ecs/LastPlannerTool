@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, ChangeEvent } from 'react';
 import { useParams, useLocation, Link } from 'wouter';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
-import { addDays, differenceInDays } from 'date-fns';
+import { addDays, differenceInDays, parse } from 'date-fns';
 import { format } from '@/utils/dateFormatters';
+import * as XLSX from 'xlsx';
 import { useToast } from '@/hooks/use-toast';
 
 // UI Components
@@ -312,9 +313,14 @@ export default function PullPlanning() {
   const [isDeleteSessionDialogOpen, setIsDeleteSessionDialogOpen] = useState(false);
   const [isAddTaskDialogOpen, setIsAddTaskDialogOpen] = useState(false);
   const [isEditTaskDialogOpen, setIsEditTaskDialogOpen] = useState(false);
+  const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
+  const [importType, setImportType] = useState<'excel' | 'csv' | 'msproject' | 'p6'>('excel');
+  const [importedData, setImportedData] = useState<any[]>([]);
+  const [importErrors, setImportErrors] = useState<string[]>([]);
   const [selectedTask, setSelectedTask] = useState<PullTask | null>(null);
   const [taskRelationshipMode, setTaskRelationshipMode] = useState<'view' | 'add'>('view');
   const [activeTab, setActiveTab] = useState('board');
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   // Configure sensors for drag and drop
   const sensors = useSensors(
@@ -644,6 +650,199 @@ export default function PullPlanning() {
       taskForm.setValue('sessionId', selectedSession.id);
     }
   }, [selectedSession, taskForm]);
+  
+  // File type detection for the import wizard
+  const detectFileType = (file: File) => {
+    const extension = file.name.split('.').pop()?.toLowerCase();
+    
+    if (extension === 'xlsx' || extension === 'xls') {
+      setImportType('excel');
+      return 'excel';
+    } else if (extension === 'csv') {
+      setImportType('csv');
+      return 'csv';
+    } else if (extension === 'mpp') {
+      setImportType('msproject');
+      return 'msproject';
+    } else if (extension === 'xer' || extension === 'xml') {
+      setImportType('p6');
+      return 'p6';
+    }
+    
+    // Default to Excel
+    setImportType('excel');
+    return 'excel';
+  };
+  
+  // Handle file upload for task import
+  const handleFileUpload = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    
+    setImportErrors([]);
+    
+    if (importType === 'excel') {
+      // Handle Excel file
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = e.target?.result;
+          const workbook = XLSX.read(data, { type: 'binary' });
+          const sheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[sheetName];
+          const jsonData = XLSX.utils.sheet_to_json(worksheet);
+          
+          processImportedData(jsonData);
+        } catch (error) {
+          setImportErrors(['Failed to parse Excel file. Please check the format.']);
+        }
+      };
+      
+      reader.onerror = () => {
+        setImportErrors(['Error reading file.']);
+      };
+      
+      reader.readAsBinaryString(file);
+    } else if (importType === 'csv') {
+      // Handle CSV file
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const csvText = e.target?.result as string;
+          // Simple CSV parsing - for more complex needs, use a library like papaparse
+          const lines = csvText.split('\n');
+          const headers = lines[0].split(',').map(h => h.trim());
+          
+          const jsonData = lines.slice(1).map(line => {
+            const values = line.split(',').map(v => v.trim());
+            return headers.reduce((obj, header, i) => {
+              obj[header] = values[i];
+              return obj;
+            }, {} as Record<string, string>);
+          });
+          
+          processImportedData(jsonData);
+        } catch (error) {
+          setImportErrors(['Failed to parse CSV file. Please check the format.']);
+        }
+      };
+      
+      reader.onerror = () => {
+        setImportErrors(['Error reading file.']);
+      };
+      
+      reader.readAsText(file);
+    } else {
+      // For MS Project and P6 files, show message that they require server-side processing
+      toast({
+        title: "File Format",
+        description: `${importType.toUpperCase()} files require server-side processing. Only Excel and CSV are supported for direct import.`,
+      });
+    }
+  };
+  
+  // Process imported data into a format suitable for creating tasks
+  const processImportedData = (data: any[]) => {
+    if (!data.length) {
+      setImportErrors(['No data found in the file.']);
+      return;
+    }
+    
+    const errors: string[] = [];
+    const processedData = data.map((row, index) => {
+      try {
+        // Extract and format task fields
+        let scheduledStart = undefined;
+        let scheduledEnd = undefined;
+        
+        if (row.scheduledStart || row.start || row.startDate) {
+          const startDateVal = row.scheduledStart || row.start || row.startDate;
+          try {
+            if (typeof startDateVal === 'string') {
+              scheduledStart = parse(startDateVal, 'yyyy-MM-dd', new Date());
+            } else if (typeof startDateVal === 'number') {
+              // Excel date serial number
+              scheduledStart = new Date(Math.floor((startDateVal - 25569) * 86400 * 1000));
+            }
+          } catch (e) {
+            errors.push(`Row ${index + 1}: Invalid start date format`);
+          }
+        }
+        
+        if (row.scheduledEnd || row.end || row.endDate) {
+          const endDateVal = row.scheduledEnd || row.end || row.endDate;
+          try {
+            if (typeof endDateVal === 'string') {
+              scheduledEnd = parse(endDateVal, 'yyyy-MM-dd', new Date());
+            } else if (typeof endDateVal === 'number') {
+              // Excel date serial number
+              scheduledEnd = new Date(Math.floor((endDateVal - 25569) * 86400 * 1000));
+            }
+          } catch (e) {
+            errors.push(`Row ${index + 1}: Invalid end date format`);
+          }
+        }
+        
+        // Normalize status field
+        let status = row.status ? row.status.toLowerCase() : 'not_started';
+        
+        // Map common status terms to our system's statuses
+        if (['pending', 'waiting', 'new', 'to do', 'todo', 'not started'].includes(status)) {
+          status = 'not_started';
+        } else if (['progress', 'ongoing', 'in-progress', 'started', 'in progress'].includes(status)) {
+          status = 'in_progress';
+        } else if (['done', 'complete', 'completed', 'finished'].includes(status)) {
+          status = 'completed';
+        } else if (['blocked', 'stuck', 'hold', 'on hold'].includes(status)) {
+          status = 'blocked';
+        }
+        
+        // Only allow valid status values
+        if (!['not_started', 'in_progress', 'completed', 'blocked'].includes(status)) {
+          status = 'not_started';
+        }
+        
+        // Normalize duration (assume days if not specified)
+        let duration = row.duration ? parseInt(row.duration) : 1;
+        if (isNaN(duration) || duration < 1) {
+          duration = 1;
+          errors.push(`Row ${index + 1}: Invalid duration, defaulting to 1 day`);
+        }
+        
+        return {
+          name: row.name || row.taskName || row.title || `Task ${index + 1}`,
+          sessionId: selectedSession?.id,
+          duration: duration,
+          responsible: row.responsible || row.assignedTo || row.owner || '',
+          status: status,
+          description: row.description || row.notes || '',
+          color: row.color || '',
+          scheduledStartDate: scheduledStart,
+          scheduledEndDate: scheduledEnd,
+          order: index * 10, // Give space between tasks for future reordering
+        };
+      } catch (e) {
+        errors.push(`Row ${index + 1}: Processing error`);
+        return null;
+      }
+    }).filter(item => item !== null);
+    
+    setImportedData(processedData);
+    setImportErrors(errors);
+    
+    if (processedData.length > 0) {
+      toast({
+        title: "Import Preview Ready",
+        description: `Successfully processed ${processedData.length} tasks. ${errors.length > 0 ? `Found ${errors.length} issues.` : ''}`,
+      });
+    } else {
+      toast({
+        title: "Import Failed",
+        description: "No valid tasks found in the file.",
+        variant: "destructive",
+      });
+    }
+  };
   
   // Reset session form when opening edit dialog
   useEffect(() => {
