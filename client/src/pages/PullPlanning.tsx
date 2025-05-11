@@ -109,6 +109,14 @@ const pullTaskSchema = z.object({
   description: z.string().optional().nullable(),
   order: z.number(),
   color: z.string().optional(),
+  scheduledStartDate: z.date().optional(),
+  scheduledEndDate: z.date().optional(),
+  actualStartDate: z.date().optional(),
+  actualEndDate: z.date().optional(),
+  completionPercentage: z.number().min(0).max(100).default(0),
+  ppcStatus: z.enum(["completed", "completed_with_backlog", "ongoing", "incomplete"]).optional(),
+  variance: z.number().default(0),
+  varianceReason: z.string().optional(),
 });
 
 type PullSessionFormValues = z.infer<typeof pullSessionSchema>;
@@ -443,7 +451,15 @@ export default function PullPlanning() {
       prerequisites: [],
       description: '',
       order: 0,
-      color: ''
+      color: '',
+      scheduledStartDate: undefined,
+      scheduledEndDate: undefined,
+      actualStartDate: undefined,
+      actualEndDate: undefined,
+      completionPercentage: 0,
+      ppcStatus: undefined,
+      variance: 0,
+      varianceReason: ''
     }
   });
 
@@ -454,6 +470,9 @@ export default function PullPlanning() {
         name: '',
         projectId: parseInt(projectId),
         targetDate: new Date(),
+        startDate: new Date(),
+        endDate: addDays(new Date(), 7),
+        timeHorizon: 'weekly_work_plan',
         description: '',
         milestoneId: null
       });
@@ -472,7 +491,15 @@ export default function PullPlanning() {
         prerequisites: [],
         description: '',
         order: nextOrder,
-        color: ''
+        color: '',
+        scheduledStartDate: undefined,
+        scheduledEndDate: undefined,
+        actualStartDate: undefined,
+        actualEndDate: undefined,
+        completionPercentage: 0,
+        ppcStatus: undefined,
+        variance: 0,
+        varianceReason: ''
       });
     }
   }, [isAddTaskDialogOpen, selectedSession, taskForm, tasks]);
@@ -488,7 +515,15 @@ export default function PullPlanning() {
         prerequisites: selectedTask.prerequisites || [],
         description: selectedTask.description || '',
         order: selectedTask.order,
-        color: selectedTask.color || ''
+        color: selectedTask.color || '',
+        scheduledStartDate: selectedTask.scheduledStartDate ? new Date(selectedTask.scheduledStartDate) : undefined,
+        scheduledEndDate: selectedTask.scheduledEndDate ? new Date(selectedTask.scheduledEndDate) : undefined,
+        actualStartDate: selectedTask.actualStartDate ? new Date(selectedTask.actualStartDate) : undefined,
+        actualEndDate: selectedTask.actualEndDate ? new Date(selectedTask.actualEndDate) : undefined,
+        completionPercentage: selectedTask.completionPercentage || 0,
+        ppcStatus: selectedTask.ppcStatus as any,
+        variance: selectedTask.variance || 0,
+        varianceReason: selectedTask.varianceReason || ''
       });
     }
   }, [isEditTaskDialogOpen, selectedTask, taskForm]);
@@ -975,6 +1010,114 @@ export default function PullPlanning() {
                   </FormItem>
                 )}
               />
+              
+              <FormField
+                control={sessionForm.control}
+                name="timeHorizon"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Planning Horizon</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select planning horizon" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="phase_planning">Phase Planning</SelectItem>
+                        <SelectItem value="lookahead_6week">6-Week Lookahead</SelectItem>
+                        <SelectItem value="lookahead_2week">2-Week Lookahead</SelectItem>
+                        <SelectItem value="weekly_work_plan">Weekly Work Plan</SelectItem>
+                        <SelectItem value="daily_planning">Daily Planning</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={sessionForm.control}
+                  name="startDate"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel>Start Date</FormLabel>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              variant="outline"
+                              className={cn(
+                                "w-full pl-3 text-left font-normal",
+                                !field.value && "text-muted-foreground"
+                              )}
+                            >
+                              {field.value ? (
+                                format(field.value, "PPP")
+                              ) : (
+                                <span>Pick a date</span>
+                              )}
+                              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={field.value}
+                            onSelect={field.onChange}
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={sessionForm.control}
+                  name="endDate"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel>End Date</FormLabel>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              variant="outline"
+                              className={cn(
+                                "w-full pl-3 text-left font-normal",
+                                !field.value && "text-muted-foreground"
+                              )}
+                            >
+                              {field.value ? (
+                                format(field.value, "PPP")
+                              ) : (
+                                <span>Pick a date</span>
+                              )}
+                              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={field.value}
+                            onSelect={field.onChange}
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
               
               <FormField
                 control={sessionForm.control}
