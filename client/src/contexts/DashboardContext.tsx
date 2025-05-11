@@ -184,6 +184,13 @@ const availableWidgetTypes: WidgetConfig[] = [
     size: 'medium',
     position: { x: 0, y: 0 },
     visible: true,
+    config: {
+      projectId: undefined,
+      showMetrics: true,
+      showContacts: true,
+      showStatus: true,
+      displayMode: 'detailed'
+    },
   },
   {
     id: 'project-progress-chart',
@@ -192,6 +199,15 @@ const availableWidgetTypes: WidgetConfig[] = [
     size: 'large',
     position: { x: 0, y: 0 },
     visible: true,
+    config: {
+      projectId: undefined,
+      displayMode: 'chart',
+      showLabels: true,
+      showLegend: true,
+      colorScheme: 'default',
+      timeRange: 'all',
+      chartType: 'line'
+    },
   },
   {
     id: 'process-flow',
@@ -200,6 +216,12 @@ const availableWidgetTypes: WidgetConfig[] = [
     size: 'medium',
     position: { x: 0, y: 0 },
     visible: true,
+    config: {
+      flowDirection: 'horizontal',
+      showLabels: true,
+      highlightActive: true,
+      colorScheme: 'default'
+    },
   },
   {
     id: 'readiness-table',
@@ -208,6 +230,13 @@ const availableWidgetTypes: WidgetConfig[] = [
     size: 'large',
     position: { x: 0, y: 0 },
     visible: true,
+    config: {
+      maxItems: 5,
+      displayMode: 'table',
+      filterByStatus: ['at_risk', 'not_ready'],
+      sortBy: 'dueDate',
+      sortOrder: 'asc'
+    },
   },
   {
     id: 'constraints-summary',
@@ -216,6 +245,13 @@ const availableWidgetTypes: WidgetConfig[] = [
     size: 'medium',
     position: { x: 0, y: 0 },
     visible: true,
+    config: {
+      groupBy: 'type',
+      displayMode: 'cards',
+      showCounts: true,
+      filterByStatus: ['in_progress', 'blocked'],
+      colorScheme: 'default'
+    },
   },
   {
     id: 'commitments-calendar',
@@ -224,6 +260,13 @@ const availableWidgetTypes: WidgetConfig[] = [
     size: 'large',
     position: { x: 0, y: 0 },
     visible: true,
+    config: {
+      projectId: undefined,
+      viewMode: 'week',
+      showDetails: true,
+      highlightToday: true,
+      colorByStatus: true
+    },
   },
   {
     id: 'performance-metrics',
