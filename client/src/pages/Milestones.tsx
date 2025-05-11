@@ -616,16 +616,48 @@ export default function Milestones() {
     }
   };
 
+  // Fetch all projects if no projectId is provided
+  const { data: allProjects, isLoading: isLoadingProjects } = useQuery({
+    queryKey: ['/api/projects'],
+    queryFn: () => apiRequest('GET', '/api/projects').then(res => res.json()),
+    enabled: !projectId
+  });
+
+  // Handle project selection when no projectId is provided
+  const handleProjectSelect = (id: string) => {
+    setLocation(`/projects/${id}/milestones`);
+  };
+
   if (!projectId) {
     return (
       <div className="flex flex-col items-center justify-center h-full p-4">
         <Card className="w-full max-w-md">
           <CardHeader>
-            <CardTitle>No Project Selected</CardTitle>
-            <CardDescription>Please select a project to view its milestones</CardDescription>
+            <CardTitle>Select a Project</CardTitle>
+            <CardDescription>Please select a project to view or create milestones</CardDescription>
           </CardHeader>
-          <CardFooter>
-            <Button onClick={() => setLocation('/projects')}>Go to Projects</Button>
+          <CardContent>
+            {isLoadingProjects ? (
+              <div className="text-center py-4">Loading projects...</div>
+            ) : allProjects && allProjects.length > 0 ? (
+              <div className="space-y-2">
+                {allProjects.map((project: any) => (
+                  <Card key={project.id} className="cursor-pointer hover:bg-muted/50 transition-colors" 
+                        onClick={() => handleProjectSelect(project.id)}>
+                    <CardHeader className="p-4">
+                      <CardTitle className="text-lg">{project.name}</CardTitle>
+                      <CardDescription className="text-sm">{project.description || 'No description'}</CardDescription>
+                    </CardHeader>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-4">No projects found</div>
+            )}
+          </CardContent>
+          <CardFooter className="flex justify-between">
+            <Button variant="outline" onClick={() => setLocation('/projects')}>Manage Projects</Button>
+            <Button onClick={() => setLocation('/projects/new')}>Create New Project</Button>
           </CardFooter>
         </Card>
       </div>
