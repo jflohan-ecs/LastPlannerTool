@@ -964,7 +964,7 @@ export default function PullPlanning() {
 
       {/* Create Session Dialog */}
       <Dialog open={isAddSessionDialogOpen} onOpenChange={setIsAddSessionDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
           <DialogHeader className="flex justify-between items-start">
             <div>
               <DialogTitle>Create New Pull Planning Session</DialogTitle>
@@ -1603,7 +1603,7 @@ export default function PullPlanning() {
 
       {/* Edit Task Dialog */}
       <Dialog open={isEditTaskDialogOpen} onOpenChange={setIsEditTaskDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
           <DialogHeader className="flex justify-between items-start">
             <div>
               <DialogTitle>Edit Task</DialogTitle>
