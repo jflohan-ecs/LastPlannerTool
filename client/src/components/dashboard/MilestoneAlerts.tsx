@@ -5,7 +5,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { apiRequest } from '@/lib/queryClient';
-import { format, addDays, isBefore, isAfter, differenceInDays } from 'date-fns';
+import { addDays, isBefore, isAfter, differenceInDays } from 'date-fns';
+import { formatDateWithMonth } from '@/utils/dateFormatters';
 import { AlertCircle, AlertTriangle, CalendarClock } from 'lucide-react';
 
 interface MilestoneAlertsProps {
@@ -187,7 +188,7 @@ export const MilestoneAlerts: React.FC<MilestoneAlertsProps> = ({
                       <AlertDescription className="mt-1">
                         {description}
                         <div className="text-sm mt-1">
-                          Due: {format(new Date(milestone.date), 'MMM d, yyyy')}
+                          Due: {formatDateWithMonth(new Date(milestone.date))}
                         </div>
                       </AlertDescription>
                     </div>

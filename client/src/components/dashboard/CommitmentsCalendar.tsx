@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, CheckCircle2, Clock, AlertTriangle, ArrowRight } from 'lucide-react';
-import { format, addDays, startOfWeek, endOfWeek, eachDayOfInterval, isSameDay } from 'date-fns';
+import { addDays, startOfWeek, endOfWeek, eachDayOfInterval, isSameDay } from 'date-fns';
+import { formatMonthDay, formatWeekRange, formatWeekdayShort } from '@/utils/dateFormatters';
 
 interface Commitment {
   id: string;
@@ -129,7 +130,7 @@ export default function CommitmentsCalendar() {
       <div className="flex justify-between items-center">
         <div className="flex items-center">
           <CalendarDays className="h-5 w-5 text-blue-500 mr-2" />
-          <h3 className="text-sm font-medium">Week of {format(weekStart, 'MMM d')} - {format(weekEnd, 'MMM d, yyyy')}</h3>
+          <h3 className="text-sm font-medium">Week of {formatWeekRange(weekStart, weekEnd)}</h3>
         </div>
         <div className="flex space-x-1">
           <button 

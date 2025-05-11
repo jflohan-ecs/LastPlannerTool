@@ -194,7 +194,7 @@ export const MilestoneTimeline: React.FC<MilestoneTimelineProps> = ({ projectId 
                             </p>
                           )}
                           <p className="text-sm text-gray-600">
-                            {format(new Date(milestone.date), 'MMM d, yyyy')}
+                            {formatDateWithMonth(new Date(milestone.date))}
                           </p>
                         </div>
                         <Badge className={statusClass}>
