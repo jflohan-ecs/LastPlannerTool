@@ -41,7 +41,7 @@ import { Badge } from '@/components/ui/badge';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { parse } from 'date-fns';
-import { formatDate, formatDateWithMonth, formatDateFull, formatDateForInput } from '@/utils/dateFormatters';
+import { formatDateWithMonth, formatDateFull, formatDateForInput, formatTableDate, formatDate } from '@/utils/dateFormatters';
 import { CalendarIcon, Plus, Pencil, Trash2, Upload, Download, FileSpreadsheet, AlertCircle, GripVertical } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
