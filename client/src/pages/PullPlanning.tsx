@@ -66,6 +66,8 @@ import {
   RotateCcw,
   X,
   Eye,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 
 // Custom DatePicker component
@@ -846,7 +848,7 @@ export default function PullPlanning() {
                           </span>
                         </div>
                       </Button>
-                      <div className="absolute right-2 top-1/2 transform -translate-y-1/2 flex space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="absolute right-2 top-1/2 transform -translate-y-1/2 flex space-x-1 opacity-0 group-hover:opacity-100 hover:opacity-100 transition-opacity">
                         <Button
                           size="icon"
                           variant="ghost"
@@ -857,7 +859,7 @@ export default function PullPlanning() {
                             setIsEditSessionDialogOpen(true);
                           }}
                         >
-                          <FileText className="h-4 w-4" />
+                          <Pencil className="h-4 w-4" />
                         </Button>
                         <Button
                           size="icon"
@@ -869,7 +871,7 @@ export default function PullPlanning() {
                             setIsDeleteSessionDialogOpen(true);
                           }}
                         >
-                          <X className="h-4 w-4" />
+                          <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
                     </div>
