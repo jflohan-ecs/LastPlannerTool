@@ -389,6 +389,12 @@ export const pullSessionStatusEnum = pgEnum('pull_session_status', ['draft', 'in
 // Pull task status enum
 export const pullTaskStatusEnum = pgEnum('pull_task_status', ['not_started', 'in_progress', 'completed', 'blocked']);
 
+// Pull planning time horizon enum
+export const planningHorizonEnum = pgEnum('planning_horizon', ['phase_planning', 'lookahead_6week', 'lookahead_2week', 'weekly_work_plan', 'daily_planning']);
+
+// PPC status enum (Percent Plan Complete)
+export const ppcStatusEnum = pgEnum('ppc_status', ['completed', 'completed_with_backlog', 'ongoing', 'incomplete']);
+
 // Pull planning session schema
 export const pullSessions = pgTable("pull_sessions", {
   id: serial("id").primaryKey(),
@@ -398,6 +404,9 @@ export const pullSessions = pgTable("pull_sessions", {
   description: text("description"),
   milestoneId: integer("milestone_id").references(() => milestones.id),
   status: pullSessionStatusEnum("status").notNull().default("draft"),
+  timeHorizon: planningHorizonEnum("time_horizon").notNull().default("weekly_work_plan"),
+  startDate: timestamp("start_date"),
+  endDate: timestamp("end_date"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -413,6 +422,14 @@ export const pullTasks = pgTable("pull_tasks", {
   description: text("description"),
   order: integer("order").notNull().default(0),
   color: text("color"),
+  scheduledStartDate: timestamp("scheduled_start_date"),
+  scheduledEndDate: timestamp("scheduled_end_date"),
+  actualStartDate: timestamp("actual_start_date"),
+  actualEndDate: timestamp("actual_end_date"),
+  completionPercentage: integer("completion_percentage").default(0),
+  ppcStatus: ppcStatusEnum("ppc_status"),
+  variance: integer("variance").default(0),
+  varianceReason: text("variance_reason"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -431,10 +448,21 @@ const basePullSessionSchema = createInsertSchema(pullSessions).omit({ id: true, 
 
 // Extend with custom date handling
 export const insertPullSessionSchema = basePullSessionSchema.extend({
-  targetDate: z.coerce.date()
+  targetDate: z.coerce.date(),
+  startDate: z.coerce.date().optional(),
+  endDate: z.coerce.date().optional(),
+  timeHorizon: z.enum(['phase_planning', 'lookahead_6week', 'lookahead_2week', 'weekly_work_plan', 'daily_planning']).default('weekly_work_plan')
 });
 
-export const insertPullTaskSchema = createInsertSchema(pullTasks).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertPullTaskSchema = createInsertSchema(pullTasks)
+  .omit({ id: true, createdAt: true, updatedAt: true })
+  .extend({
+    scheduledStartDate: z.coerce.date().optional(),
+    scheduledEndDate: z.coerce.date().optional(),
+    actualStartDate: z.coerce.date().optional(),
+    actualEndDate: z.coerce.date().optional(),
+    ppcStatus: z.enum(['completed', 'completed_with_backlog', 'ongoing', 'incomplete']).optional()
+  });
 export const insertTaskPrerequisiteSchema = createInsertSchema(taskPrerequisites).omit({ id: true, createdAt: true });
 
 // Define types
