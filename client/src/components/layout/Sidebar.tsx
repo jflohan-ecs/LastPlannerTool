@@ -18,7 +18,7 @@ export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onL
     { path: "/", label: "Dashboard", icon: "dashboard" },
     { path: "/projects", label: "Projects", icon: "assignment" },
     { path: "/milestones", label: "Milestones", icon: "timeline" },
-    { path: "/pullplan", label: "Pull Plan", icon: "calendar_today" },
+    { path: "/pull-planning", label: "Pull Planning", icon: "calendar_today" },
     { path: "/lookahead", label: "Lookahead", icon: "pending_actions" },
     { path: "/tasks/prioritization", label: "Task Prioritization", icon: "drag_indicator" },
     { path: "/makeready", label: "Make-Ready", icon: "account_tree" },

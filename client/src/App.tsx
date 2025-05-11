@@ -14,6 +14,7 @@ import ConstraintPrediction from "@/pages/ConstraintPrediction";
 import RiskAnalysis from "@/pages/RiskAnalysis";
 import HowItWorks from "@/pages/HowItWorks";
 import Milestones from "@/pages/Milestones";
+import PullPlanning from "@/pages/PullPlanning";
 import Login from "@/pages/Login";
 import AppLayout from "@/components/layout/AppLayout";
 import { BottomNav } from "@/components/layout/BottomNav";
@@ -96,6 +97,8 @@ function App() {
                 <Route path="/commitments" component={Commitments} />
                 <Route path="/milestones" component={Milestones} />
                 <Route path="/projects/:projectId/milestones" component={Milestones} />
+                <Route path="/projects/:projectId/pull-planning" component={PullPlanning} />
+                <Route path="/pull-planning" component={PullPlanning} />
                 <Route path="/ai/constraint-prediction" component={ConstraintPrediction} />
                 <Route path="/ai/risk-analysis" component={RiskAnalysis} />
                 <Route component={NotFound} />
