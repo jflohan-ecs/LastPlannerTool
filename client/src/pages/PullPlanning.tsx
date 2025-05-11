@@ -63,6 +63,7 @@ import {
   Undo2,
   FileText,
   RotateCcw,
+  X,
 } from 'lucide-react';
 
 // DnD components
