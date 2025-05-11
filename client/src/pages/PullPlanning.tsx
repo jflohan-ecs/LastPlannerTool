@@ -488,10 +488,55 @@ export default function PullPlanning() {
         queryClient.invalidateQueries({ queryKey: ['/api/pull-sessions', selectedSession.id, 'tasks'] });
       }
     },
+  });
+  
+  // Batch create tasks from import
+  const batchCreateTasksMutation = useMutation({
+    mutationFn: (tasks: PullTaskFormValues[]) => {
+      return Promise.all(
+        tasks.map(task => 
+          apiRequest('POST', '/api/pull-tasks', task)
+        )
+      );
+    },
+    onSuccess: () => {
+      if (selectedSession) {
+        queryClient.invalidateQueries({ queryKey: ['/api/pull-sessions', selectedSession.id, 'tasks'] });
+      }
+      toast({
+        title: "Success",
+        description: `${importedData.length} tasks have been imported successfully`,
+      });
+      setIsImportDialogOpen(false);
+      setImportedData([]);
+      setImportErrors([]);
+    },
     onError: () => {
       toast({
         title: "Error",
-        description: "Failed to reorder tasks",
+        description: "Failed to import some tasks. Please check the data and try again.",
+        variant: "destructive",
+      });
+    }
+  });
+  
+  // Delete task mutation
+  const deleteTaskMutation = useMutation({
+    mutationFn: (id: number) => 
+      apiRequest('DELETE', `/api/pull-tasks/${id}`),
+    onSuccess: () => {
+      if (selectedSession) {
+        queryClient.invalidateQueries({ queryKey: ['/api/pull-sessions', selectedSession.id, 'tasks'] });
+      }
+      toast({
+        title: "Success",
+        description: "Task deleted successfully"
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete task",
         variant: "destructive"
       });
     }
@@ -1103,9 +1148,21 @@ export default function PullPlanning() {
                       Target Date: {format(new Date(selectedSession.targetDate), 'PPP')}
                     </CardDescription>
                   </div>
-                  <Button onClick={() => setIsAddTaskDialogOpen(true)}>
-                    <Plus className="mr-2 h-4 w-4" /> Add Task
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button onClick={() => setIsAddTaskDialogOpen(true)}>
+                      <Plus className="mr-2 h-4 w-4" /> Add Task
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      onClick={() => {
+                        setImportedData([]);
+                        setImportErrors([]);
+                        setIsImportDialogOpen(true);
+                      }}
+                    >
+                      <FileUp className="mr-2 h-4 w-4" /> Import
+                    </Button>
+                  </div>
                 </div>
               </CardHeader>
               
