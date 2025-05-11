@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, Clock, AlertTriangle, Building2, Users, FileText, CheckCircle2 } from "lucide-react";
+import { Calendar, Clock, AlertTriangle, Building2, Users, FileText, CheckCircle2, CalendarDays, MoveRight, LayoutPanelLeft } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { format } from "date-fns";
 
@@ -18,6 +18,7 @@ type TabType = "overview" | "phases" | "tasks" | "constraints";
 export default function ProjectDetail() {
   const params = useParams();
   const projectId = params.projectId || '';
+  const navigate = useNavigate();
   const [_, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState<TabType>("overview");
 
@@ -144,9 +145,45 @@ export default function ProjectDetail() {
             </CardContent>
           </Card>
         </div>
+        
+        {/* Planning Tools Section */}
+        <div className="mt-6">
+          <h3 className="text-lg font-medium mb-3">Planning Tools</h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Button 
+              variant="outline" 
+              className="flex justify-between items-center h-auto py-3"
+              onClick={() => navigate(`/projects/${projectId}/lookahead-planning`)}
+            >
+              <div className="flex items-center">
+                <CalendarDays className="h-5 w-5 mr-2 text-primary" />
+                <div className="text-left">
+                  <p className="font-medium">Lookahead Planning</p>
+                  <p className="text-sm text-gray-500">Constraint management & 6-week planning</p>
+                </div>
+              </div>
+              <MoveRight className="h-4 w-4 ml-2" />
+            </Button>
+
+            <Button 
+              variant="outline" 
+              className="flex justify-between items-center h-auto py-3"
+              onClick={() => navigate(`/projects/${projectId}/pull-planning`)}
+            >
+              <div className="flex items-center">
+                <LayoutPanelLeft className="h-5 w-5 mr-2 text-primary" />
+                <div className="text-left">
+                  <p className="font-medium">Pull Planning</p>
+                  <p className="text-sm text-gray-500">Session-based activity sequencing</p>
+                </div>
+              </div>
+              <MoveRight className="h-4 w-4 ml-2" />
+            </Button>
+          </div>
+        </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as TabType)} className="w-full">
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as TabType)} className="w-full mt-6">
         <TabsList className="w-full justify-start">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="phases">Phases</TabsTrigger>
