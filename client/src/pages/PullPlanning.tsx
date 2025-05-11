@@ -1033,8 +1033,14 @@ export default function PullPlanning() {
                   <FormItem>
                     <FormLabel>Related Milestone (Optional)</FormLabel>
                     <Select
-                      onValueChange={(value) => field.onChange(parseInt(value))}
-                      value={field.value?.toString() || ""}
+                      onValueChange={(value) => {
+                        if (value === "none") {
+                          field.onChange(undefined);
+                        } else {
+                          field.onChange(parseInt(value));
+                        }
+                      }}
+                      value={field.value?.toString() || "none"}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -1042,7 +1048,7 @@ export default function PullPlanning() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="">None</SelectItem>
+                        <SelectItem value="none">None</SelectItem>
                         {milestones && milestones.map((milestone: any) => (
                           <SelectItem key={milestone.id} value={milestone.id.toString()}>
                             {milestone.name}
