@@ -18,7 +18,6 @@ type TabType = "overview" | "phases" | "tasks" | "constraints";
 export default function ProjectDetail() {
   const params = useParams();
   const projectId = params.projectId || '';
-  const navigate = useNavigate();
   const [_, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState<TabType>("overview");
 
@@ -153,7 +152,7 @@ export default function ProjectDetail() {
             <Button 
               variant="outline" 
               className="flex justify-between items-center h-auto py-3"
-              onClick={() => navigate(`/projects/${projectId}/lookahead-planning`)}
+              onClick={() => setLocation(`/projects/${projectId}/lookahead-planning`)}
             >
               <div className="flex items-center">
                 <CalendarDays className="h-5 w-5 mr-2 text-primary" />
@@ -168,7 +167,7 @@ export default function ProjectDetail() {
             <Button 
               variant="outline" 
               className="flex justify-between items-center h-auto py-3"
-              onClick={() => navigate(`/projects/${projectId}/pull-planning`)}
+              onClick={() => setLocation(`/projects/${projectId}/pull-planning`)}
             >
               <div className="flex items-center">
                 <LayoutPanelLeft className="h-5 w-5 mr-2 text-primary" />

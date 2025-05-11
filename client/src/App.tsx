@@ -100,8 +100,8 @@ function App() {
                 <Route path="/projects/:projectId/milestones" component={Milestones} />
                 <Route path="/projects/:projectId/pull-planning" component={PullPlanning} />
                 <Route path="/pull-planning" component={PullPlanning} />
-                <Route path="/projects/:projectId/lookahead" component={LookaheadPlanning} />
-                <Route path="/lookahead" component={LookaheadPlanning} />
+                <Route path="/projects/:projectId/lookahead-planning" component={LookaheadPlanning} />
+                <Route path="/lookahead-planning" component={LookaheadPlanning} />
                 <Route path="/ai/constraint-prediction" component={ConstraintPrediction} />
                 <Route path="/ai/risk-analysis" component={RiskAnalysis} />
                 <Route component={NotFound} />
