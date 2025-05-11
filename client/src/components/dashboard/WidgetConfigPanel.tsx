@@ -274,7 +274,6 @@ export default function WidgetConfigPanel({ widget, onClose }: WidgetConfigPanel
         );
         
       case 'project-summary':
-      case 'project-progress-chart':
         return (
           <>
             <FormField

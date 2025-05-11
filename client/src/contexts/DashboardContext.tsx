@@ -187,6 +187,15 @@ const availableWidgetTypes: WidgetConfig[] = [
     size: 'large',
     position: { x: 0, y: 0 },
     visible: true,
+    config: {
+      dataRange: 'week',
+      displayMode: 'chart',
+      showLabels: true,
+      showLegend: true,
+      colorScheme: 'default',
+      sortBy: 'date',
+      sortOrder: 'desc'
+    },
   },
   {
     id: 'variance-reasons-chart',
