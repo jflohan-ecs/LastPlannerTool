@@ -1201,11 +1201,16 @@ export default function PullPlanning() {
       {/* Add Task Dialog */}
       <Dialog open={isAddTaskDialogOpen} onOpenChange={setIsAddTaskDialogOpen}>
         <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
-            <DialogTitle>Add New Task</DialogTitle>
-            <DialogDescription>
-              Add a new task to the pull planning session.
-            </DialogDescription>
+          <DialogHeader className="flex justify-between items-start">
+            <div>
+              <DialogTitle>Add New Task</DialogTitle>
+              <DialogDescription>
+                Add a new task to the pull planning session.
+              </DialogDescription>
+            </div>
+            <Button variant="ghost" size="icon" onClick={() => setIsAddTaskDialogOpen(false)}>
+              <X className="h-4 w-4" />
+            </Button>
           </DialogHeader>
           
           <Form {...taskForm}>
@@ -1593,11 +1598,16 @@ export default function PullPlanning() {
       {/* Edit Task Dialog */}
       <Dialog open={isEditTaskDialogOpen} onOpenChange={setIsEditTaskDialogOpen}>
         <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
-            <DialogTitle>Edit Task</DialogTitle>
-            <DialogDescription>
-              Update the details of this task.
-            </DialogDescription>
+          <DialogHeader className="flex justify-between items-start">
+            <div>
+              <DialogTitle>Edit Task</DialogTitle>
+              <DialogDescription>
+                Update the details of this task.
+              </DialogDescription>
+            </div>
+            <Button variant="ghost" size="icon" onClick={() => setIsEditTaskDialogOpen(false)}>
+              <X className="h-4 w-4" />
+            </Button>
           </DialogHeader>
           
           <Form {...taskForm}>
