@@ -1,0 +1,1287 @@
+import { useState, useEffect } from 'react';
+import { useParams, useLocation } from 'wouter';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { apiRequest } from '@/lib/queryClient';
+import { format, addDays, differenceInDays } from 'date-fns';
+import { useToast } from '@/hooks/use-toast';
+
+// UI Components
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Separator } from '@/components/ui/separator';
+
+// Icons
+import {
+  Plus,
+  CalendarIcon,
+  MoveRight,
+  MoveLeft,
+  ChevronRight,
+  ArrowRightLeft,
+  Users,
+  Clock,
+  Calendar as CalendarIcon2,
+  Flag,
+  Workflow,
+  Undo2,
+  FileText,
+  RotateCcw,
+} from 'lucide-react';
+
+// DnD components
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  horizontalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { cn } from '@/lib/utils';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+
+// Define schemas for form validation
+const pullSessionSchema = z.object({
+  name: z.string().min(1, "Session name is required"),
+  projectId: z.number(),
+  targetDate: z.date(),
+  description: z.string().optional().nullable(),
+  milestoneId: z.number().optional().nullable(),
+});
+
+const pullTaskSchema = z.object({
+  name: z.string().min(1, "Task name is required"),
+  sessionId: z.number(),
+  duration: z.number().min(1, "Duration must be at least 1 day"),
+  responsible: z.string().min(1, "Responsible party is required"),
+  status: z.enum(["not_started", "in_progress", "completed", "blocked"]),
+  prerequisites: z.array(z.number()).optional(),
+  description: z.string().optional().nullable(),
+  order: z.number(),
+  color: z.string().optional(),
+});
+
+type PullSessionFormValues = z.infer<typeof pullSessionSchema>;
+type PullTaskFormValues = z.infer<typeof pullTaskSchema>;
+
+interface PullTask {
+  id: number;
+  name: string;
+  duration: number;
+  responsible: string;
+  status: string;
+  order: number;
+  description?: string;
+  color?: string;
+  sessionId: number;
+  prerequisites: number[];
+}
+
+interface PullSession {
+  id: number;
+  name: string;
+  projectId: number;
+  targetDate: string | Date;
+  description?: string;
+  milestoneId?: number;
+  createdAt?: string;
+  updatedAt?: string;
+  tasks?: PullTask[];
+}
+
+// Component to render a task card in the pull planning board
+const PullTaskCard = ({ 
+  task, 
+  onEdit, 
+  predecessors, 
+  successors,
+  isSelected,
+  onSelect
+}: { 
+  task: PullTask; 
+  onEdit: (task: PullTask) => void;
+  predecessors: PullTask[];
+  successors: PullTask[];
+  isSelected: boolean;
+  onSelect: (task: PullTask) => void;
+}) => {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: task.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    zIndex: isDragging ? 100 : 1,
+  };
+
+  const statusColors = {
+    not_started: "bg-gray-100",
+    in_progress: "bg-blue-100",
+    completed: "bg-green-100",
+    blocked: "bg-red-100",
+  };
+
+  const bgColor = task.color || statusColors[task.status as keyof typeof statusColors] || "bg-white";
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`p-3 rounded-md shadow-sm mb-2 cursor-grab active:cursor-grabbing border-l-4 ${bgColor} ${isSelected ? 'ring-2 ring-primary' : ''}`}
+      onClick={() => onSelect(task)}
+      {...attributes}
+      {...listeners}
+    >
+      <div className="flex flex-col space-y-2">
+        <div className="flex justify-between items-start mb-1">
+          <h4 className="font-medium text-sm truncate flex-1">{task.name}</h4>
+          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => {
+            e.stopPropagation();
+            onEdit(task);
+          }}>
+            <FileText className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+        
+        <div className="text-xs text-gray-600 flex items-center gap-1">
+          <Users className="h-3 w-3" />
+          <span className="truncate">{task.responsible}</span>
+        </div>
+        
+        <div className="text-xs text-gray-600 flex items-center gap-1">
+          <Clock className="h-3 w-3" />
+          <span>{task.duration} day{task.duration > 1 ? 's' : ''}</span>
+        </div>
+        
+        {(predecessors.length > 0 || successors.length > 0) && (
+          <div className="mt-2 flex flex-wrap gap-1">
+            {predecessors.length > 0 && (
+              <div className="flex items-center">
+                <MoveLeft className="h-3 w-3 text-gray-500 mr-1" />
+                <span className="text-xs text-gray-600">{predecessors.length}</span>
+              </div>
+            )}
+            
+            {successors.length > 0 && (
+              <div className="flex items-center ml-2">
+                <span className="text-xs text-gray-600">{successors.length}</span>
+                <MoveRight className="h-3 w-3 text-gray-500 ml-1" />
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// Main Pull Planning component
+export default function PullPlanning() {
+  const [_, setLocation] = useLocation();
+  const { projectId } = useParams<{ projectId: string }>();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
+  // State variables
+  const [selectedSession, setSelectedSession] = useState<PullSession | null>(null);
+  const [isAddSessionDialogOpen, setIsAddSessionDialogOpen] = useState(false);
+  const [isAddTaskDialogOpen, setIsAddTaskDialogOpen] = useState(false);
+  const [isEditTaskDialogOpen, setIsEditTaskDialogOpen] = useState(false);
+  const [selectedTask, setSelectedTask] = useState<PullTask | null>(null);
+  const [taskRelationshipMode, setTaskRelationshipMode] = useState<'view' | 'add'>('view');
+  const [activeTab, setActiveTab] = useState('board');
+  
+  // Configure sensors for drag and drop
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  // Fetch project data
+  const { data: project } = useQuery({
+    queryKey: ['/api/projects', parseInt(projectId)],
+    queryFn: () => apiRequest('GET', `/api/projects/${projectId}`).then(res => res.json()),
+    enabled: !!projectId
+  });
+
+  // Fetch milestones for the project
+  const { data: milestones } = useQuery({
+    queryKey: ['/api/projects', parseInt(projectId), 'milestones'],
+    queryFn: () => apiRequest('GET', `/api/projects/${projectId}/milestones`).then(res => res.json()),
+    enabled: !!projectId
+  });
+
+  // Fetch pull planning sessions for the project
+  const { data: sessions, isLoading: isLoadingSessions } = useQuery({
+    queryKey: ['/api/projects', parseInt(projectId), 'pull-sessions'],
+    queryFn: () => apiRequest('GET', `/api/projects/${projectId}/pull-sessions`).then(res => res.json()),
+    enabled: !!projectId
+  });
+
+  // Fetch tasks for the selected session
+  const { data: tasks, isLoading: isLoadingTasks } = useQuery({
+    queryKey: ['/api/pull-sessions', selectedSession?.id, 'tasks'],
+    queryFn: () => apiRequest('GET', `/api/pull-sessions/${selectedSession?.id}/tasks`).then(res => res.json()),
+    enabled: !!selectedSession
+  });
+
+  // Create a new pull planning session
+  const createSessionMutation = useMutation({
+    mutationFn: (session: PullSessionFormValues) => 
+      apiRequest('POST', '/api/pull-sessions', session),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/projects', parseInt(projectId), 'pull-sessions'] });
+      setIsAddSessionDialogOpen(false);
+      toast({
+        title: "Success",
+        description: "Pull planning session created"
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to create pull planning session",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Create a new task in the pull planning session
+  const createTaskMutation = useMutation({
+    mutationFn: (task: PullTaskFormValues) => 
+      apiRequest('POST', '/api/pull-tasks', task),
+    onSuccess: () => {
+      if (selectedSession) {
+        queryClient.invalidateQueries({ queryKey: ['/api/pull-sessions', selectedSession.id, 'tasks'] });
+      }
+      setIsAddTaskDialogOpen(false);
+      toast({
+        title: "Success",
+        description: "Task added to pull planning session"
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to add task",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Update an existing task
+  const updateTaskMutation = useMutation({
+    mutationFn: (data: { id: number, task: Partial<PullTaskFormValues> }) => 
+      apiRequest('PUT', `/api/pull-tasks/${data.id}`, data.task),
+    onSuccess: () => {
+      if (selectedSession) {
+        queryClient.invalidateQueries({ queryKey: ['/api/pull-sessions', selectedSession.id, 'tasks'] });
+      }
+      setIsEditTaskDialogOpen(false);
+      toast({
+        title: "Success",
+        description: "Task updated"
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update task",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Reorder tasks mutation
+  const reorderTasksMutation = useMutation({
+    mutationFn: (tasks: { id: number, order: number }[]) => 
+      apiRequest('POST', '/api/pull-tasks/reorder', { tasks }),
+    onSuccess: () => {
+      if (selectedSession) {
+        queryClient.invalidateQueries({ queryKey: ['/api/pull-sessions', selectedSession.id, 'tasks'] });
+      }
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to reorder tasks",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Add prerequisite relationship between tasks
+  const addPrerequisiteMutation = useMutation({
+    mutationFn: (data: { taskId: number, prerequisiteId: number }) => 
+      apiRequest('POST', `/api/pull-tasks/${data.taskId}/prerequisites`, { prerequisiteId: data.prerequisiteId }),
+    onSuccess: () => {
+      if (selectedSession) {
+        queryClient.invalidateQueries({ queryKey: ['/api/pull-sessions', selectedSession.id, 'tasks'] });
+      }
+      toast({
+        title: "Success",
+        description: "Task dependency added"
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to add task dependency",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Remove prerequisite relationship between tasks
+  const removePrerequisiteMutation = useMutation({
+    mutationFn: (data: { taskId: number, prerequisiteId: number }) => 
+      apiRequest('DELETE', `/api/pull-tasks/${data.taskId}/prerequisites/${data.prerequisiteId}`),
+    onSuccess: () => {
+      if (selectedSession) {
+        queryClient.invalidateQueries({ queryKey: ['/api/pull-sessions', selectedSession.id, 'tasks'] });
+      }
+      toast({
+        title: "Success",
+        description: "Task dependency removed"
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to remove task dependency",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Forms
+  const sessionForm = useForm<PullSessionFormValues>({
+    resolver: zodResolver(pullSessionSchema),
+    defaultValues: {
+      name: '',
+      projectId: parseInt(projectId),
+      targetDate: new Date(),
+      description: '',
+      milestoneId: null
+    }
+  });
+
+  const taskForm = useForm<PullTaskFormValues>({
+    resolver: zodResolver(pullTaskSchema),
+    defaultValues: {
+      name: '',
+      sessionId: selectedSession?.id || 0,
+      duration: 1,
+      responsible: '',
+      status: 'not_started',
+      prerequisites: [],
+      description: '',
+      order: 0,
+      color: ''
+    }
+  });
+
+  // Reset forms when opening dialogs
+  useEffect(() => {
+    if (isAddSessionDialogOpen) {
+      sessionForm.reset({
+        name: '',
+        projectId: parseInt(projectId),
+        targetDate: new Date(),
+        description: '',
+        milestoneId: null
+      });
+    }
+  }, [isAddSessionDialogOpen, projectId, sessionForm]);
+
+  useEffect(() => {
+    if (isAddTaskDialogOpen && selectedSession) {
+      const nextOrder = tasks?.length || 0;
+      taskForm.reset({
+        name: '',
+        sessionId: selectedSession.id,
+        duration: 1,
+        responsible: '',
+        status: 'not_started',
+        prerequisites: [],
+        description: '',
+        order: nextOrder,
+        color: ''
+      });
+    }
+  }, [isAddTaskDialogOpen, selectedSession, taskForm, tasks]);
+
+  useEffect(() => {
+    if (isEditTaskDialogOpen && selectedTask) {
+      taskForm.reset({
+        name: selectedTask.name,
+        sessionId: selectedTask.sessionId,
+        duration: selectedTask.duration,
+        responsible: selectedTask.responsible,
+        status: selectedTask.status as any,
+        prerequisites: selectedTask.prerequisites || [],
+        description: selectedTask.description || '',
+        order: selectedTask.order,
+        color: selectedTask.color || ''
+      });
+    }
+  }, [isEditTaskDialogOpen, selectedTask, taskForm]);
+
+  // Update session ID in task form when session changes
+  useEffect(() => {
+    if (selectedSession) {
+      taskForm.setValue('sessionId', selectedSession.id);
+    }
+  }, [selectedSession, taskForm]);
+
+  // Handle session creation
+  const handleCreateSession = (data: PullSessionFormValues) => {
+    createSessionMutation.mutate(data);
+  };
+
+  // Handle task creation
+  const handleCreateTask = (data: PullTaskFormValues) => {
+    createTaskMutation.mutate(data);
+  };
+
+  // Handle task update
+  const handleUpdateTask = (data: PullTaskFormValues) => {
+    if (selectedTask) {
+      updateTaskMutation.mutate({
+        id: selectedTask.id,
+        task: data
+      });
+    }
+  };
+
+  // Handle drag end for tasks reordering
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    
+    if (!over || active.id === over.id) {
+      return;
+    }
+    
+    if (tasks && tasks.length > 0) {
+      const oldIndex = tasks.findIndex(task => task.id === active.id);
+      const newIndex = tasks.findIndex(task => task.id === over.id);
+      
+      if (oldIndex !== -1 && newIndex !== -1) {
+        const reordered = arrayMove(tasks, oldIndex, newIndex);
+        
+        // Update orders based on new positions
+        const updates = reordered.map((task, index) => ({
+          id: task.id,
+          order: index
+        }));
+        
+        reorderTasksMutation.mutate(updates);
+      }
+    }
+  };
+
+  // Find task predecessors and successors
+  const getTaskPredecessors = (task: PullTask) => {
+    if (!tasks) return [];
+    return tasks.filter(t => task.prerequisites?.includes(t.id));
+  };
+
+  const getTaskSuccessors = (task: PullTask) => {
+    if (!tasks) return [];
+    return tasks.filter(t => t.prerequisites?.includes(task.id));
+  };
+
+  // Auto-calculate task end date based on duration
+  const getTaskEndDate = (task: PullTask) => {
+    const taskStartDate = new Date(); // This would ideally be calculated based on predecessors
+    return addDays(taskStartDate, task.duration - 1);
+  };
+
+  if (!projectId) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle>No Project Selected</CardTitle>
+            <CardDescription>Please select a project to view pull planning sessions</CardDescription>
+          </CardHeader>
+          <CardFooter>
+            <Button onClick={() => setLocation('/projects')}>Go to Projects</Button>
+          </CardFooter>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto py-6">
+      <div className="flex justify-between items-center mb-6">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">
+            Pull Planning
+          </h1>
+          <p className="text-muted-foreground">
+            {project ? `Project: ${project.name}` : 'Loading project...'}
+          </p>
+        </div>
+        <Button onClick={() => setIsAddSessionDialogOpen(true)}>
+          <Plus className="mr-2 h-4 w-4" /> New Pull Session
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-5 gap-6">
+        {/* Sessions sidebar */}
+        <div className="col-span-1">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Sessions</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {isLoadingSessions ? (
+                <div className="py-4 text-center text-muted-foreground">Loading sessions...</div>
+              ) : sessions && sessions.length > 0 ? (
+                <div className="space-y-2">
+                  {sessions.map((session: PullSession) => (
+                    <Button
+                      key={session.id}
+                      variant={selectedSession?.id === session.id ? "default" : "outline"}
+                      className="w-full justify-start h-auto py-3 px-4"
+                      onClick={() => setSelectedSession(session)}
+                    >
+                      <div className="flex flex-col items-start">
+                        <span className="font-medium">{session.name}</span>
+                        <span className="text-xs text-muted-foreground mt-1">
+                          {session.targetDate ? 
+                            `Target: ${format(new Date(session.targetDate), 'MMM d, yyyy')}` : 
+                            'No target date'}
+                        </span>
+                      </div>
+                    </Button>
+                  ))}
+                </div>
+              ) : (
+                <div className="py-4 text-center text-muted-foreground">
+                  No sessions found. Create your first pull planning session.
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Main content area */}
+        <div className="col-span-4">
+          {selectedSession ? (
+            <Card>
+              <CardHeader className="pb-2">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <CardTitle>{selectedSession.name}</CardTitle>
+                    <CardDescription>
+                      Target Date: {format(new Date(selectedSession.targetDate), 'PPP')}
+                    </CardDescription>
+                  </div>
+                  <Button onClick={() => setIsAddTaskDialogOpen(true)}>
+                    <Plus className="mr-2 h-4 w-4" /> Add Task
+                  </Button>
+                </div>
+              </CardHeader>
+              
+              <Tabs value={activeTab} onValueChange={setActiveTab}>
+                <div className="px-6">
+                  <TabsList className="grid w-[400px] grid-cols-2">
+                    <TabsTrigger value="board">Board View</TabsTrigger>
+                    <TabsTrigger value="timeline">Timeline View</TabsTrigger>
+                  </TabsList>
+                </div>
+
+                <CardContent className="pt-4">
+                  <TabsContent value="board" className="mt-0">
+                    {isLoadingTasks ? (
+                      <div className="py-8 text-center text-muted-foreground">Loading tasks...</div>
+                    ) : tasks && tasks.length > 0 ? (
+                      <div className="relative">
+                        {taskRelationshipMode === 'add' && selectedTask && (
+                          <div className="absolute inset-0 bg-black/5 z-10 flex items-center justify-center">
+                            <Card className="w-96 shadow-lg">
+                              <CardHeader>
+                                <CardTitle className="text-lg">Add Task Dependencies</CardTitle>
+                                <CardDescription>
+                                  Select a task to add as a prerequisite for "{selectedTask.name}"
+                                </CardDescription>
+                              </CardHeader>
+                              <CardContent>
+                                <div className="space-y-2 max-h-60 overflow-y-auto">
+                                  {tasks
+                                    .filter(task => task.id !== selectedTask.id)
+                                    .map(task => (
+                                      <Button
+                                        key={task.id}
+                                        variant="outline"
+                                        className="w-full justify-start text-left h-auto py-3"
+                                        onClick={() => {
+                                          const alreadyPrerequisite = selectedTask.prerequisites?.includes(task.id);
+                                          if (alreadyPrerequisite) {
+                                            removePrerequisiteMutation.mutate({
+                                              taskId: selectedTask.id,
+                                              prerequisiteId: task.id
+                                            });
+                                          } else {
+                                            addPrerequisiteMutation.mutate({
+                                              taskId: selectedTask.id,
+                                              prerequisiteId: task.id
+                                            });
+                                          }
+                                        }}
+                                      >
+                                        <div className="flex justify-between items-center w-full">
+                                          <span>{task.name}</span>
+                                          <Badge variant={selectedTask.prerequisites?.includes(task.id) ? "default" : "outline"}>
+                                            {selectedTask.prerequisites?.includes(task.id) ? "Added" : "Not Added"}
+                                          </Badge>
+                                        </div>
+                                      </Button>
+                                    ))}
+                                </div>
+                              </CardContent>
+                              <CardFooter className="justify-between">
+                                <Button variant="ghost" onClick={() => {
+                                  setTaskRelationshipMode('view');
+                                  setSelectedTask(null);
+                                }}>
+                                  Done
+                                </Button>
+                                <Button variant="outline" onClick={() => {
+                                  setTaskRelationshipMode('view');
+                                  setSelectedTask(null);
+                                }}>
+                                  <RotateCcw className="mr-2 h-4 w-4" /> Reset All
+                                </Button>
+                              </CardFooter>
+                            </Card>
+                          </div>
+                        )}
+                        
+                        <div className="mb-4 flex items-center space-x-2">
+                          <Button 
+                            variant={taskRelationshipMode === 'view' ? "default" : "outline"} 
+                            size="sm"
+                            onClick={() => {
+                              setTaskRelationshipMode('view');
+                              setSelectedTask(null);
+                            }}
+                          >
+                            View Mode
+                          </Button>
+                          <Button 
+                            variant={taskRelationshipMode === 'add' ? "default" : "outline"} 
+                            size="sm"
+                            onClick={() => setTaskRelationshipMode('add')}
+                            disabled={!selectedTask}
+                          >
+                            <ArrowRightLeft className="mr-2 h-4 w-4" /> 
+                            Set Dependencies
+                          </Button>
+                          
+                          {selectedTask && (
+                            <div className="ml-auto">
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => {
+                                  setIsEditTaskDialogOpen(true);
+                                }}
+                              >
+                                Edit Selected Task
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                        
+                        <DndContext 
+                          sensors={sensors}
+                          collisionDetection={closestCenter}
+                          onDragEnd={handleDragEnd}
+                        >
+                          <SortableContext 
+                            items={tasks.map(task => task.id)}
+                            strategy={horizontalListSortingStrategy}
+                          >
+                            <div className="grid grid-cols-1 gap-4">
+                              {tasks.map(task => (
+                                <PullTaskCard
+                                  key={task.id}
+                                  task={task}
+                                  onEdit={() => {
+                                    setSelectedTask(task);
+                                    setIsEditTaskDialogOpen(true);
+                                  }}
+                                  predecessors={getTaskPredecessors(task)}
+                                  successors={getTaskSuccessors(task)}
+                                  isSelected={selectedTask?.id === task.id}
+                                  onSelect={(task) => {
+                                    setSelectedTask(task);
+                                  }}
+                                />
+                              ))}
+                            </div>
+                          </SortableContext>
+                        </DndContext>
+                      </div>
+                    ) : (
+                      <div className="py-8 text-center">
+                        <p className="text-muted-foreground mb-4">No tasks in this pull planning session.</p>
+                        <Button onClick={() => setIsAddTaskDialogOpen(true)}>
+                          <Plus className="mr-2 h-4 w-4" /> Add First Task
+                        </Button>
+                      </div>
+                    )}
+                  </TabsContent>
+                  
+                  <TabsContent value="timeline" className="mt-0">
+                    <div className="py-4">
+                      <h3 className="text-lg font-medium mb-4">Timeline View</h3>
+                      
+                      {tasks && tasks.length > 0 ? (
+                        <div className="relative overflow-x-auto">
+                          <div className="pb-4 border-b">
+                            <div className="grid grid-cols-7 gap-2">
+                              {Array.from({ length: 7 }).map((_, index) => (
+                                <div key={index} className="text-center text-xs text-gray-500">
+                                  {format(addDays(new Date(), index), 'EEE MM/dd')}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                          
+                          <div className="space-y-4 mt-4">
+                            {tasks.map(task => {
+                              // For this example, we'll just position tasks based on their order and duration
+                              // In a real implementation, you'd calculate this based on dependencies
+                              const startCol = 0; // Simple placement for demo
+                              const durationCols = Math.min(task.duration, 7);
+                              
+                              return (
+                                <div key={task.id} className="relative h-16">
+                                  <div
+                                    className={`absolute h-12 rounded-md border shadow-sm flex items-center px-2 
+                                      ${task.status === 'completed' ? 'bg-green-100 border-green-300' : 
+                                        task.status === 'in_progress' ? 'bg-blue-100 border-blue-300' :
+                                        task.status === 'blocked' ? 'bg-red-100 border-red-300' :
+                                        'bg-gray-100 border-gray-300'
+                                      }`}
+                                    style={{
+                                      left: `${(startCol / 7) * 100}%`,
+                                      width: `${(durationCols / 7) * 100}%`,
+                                      top: '0.5rem'
+                                    }}
+                                    onClick={() => {
+                                      setSelectedTask(task);
+                                      setIsEditTaskDialogOpen(true);
+                                    }}
+                                  >
+                                    <div className="truncate text-sm font-medium">
+                                      {task.name}
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-center py-8 text-muted-foreground">
+                          No tasks to display in timeline view
+                        </div>
+                      )}
+                    </div>
+                  </TabsContent>
+                </CardContent>
+              </Tabs>
+            </Card>
+          ) : (
+            <Card>
+              <CardContent className="py-12">
+                <div className="text-center">
+                  <h3 className="text-lg font-medium mb-2">No Session Selected</h3>
+                  <p className="text-muted-foreground mb-6">
+                    Select a session from the sidebar or create a new one to start pull planning.
+                  </p>
+                  <Button onClick={() => setIsAddSessionDialogOpen(true)}>
+                    <Plus className="mr-2 h-4 w-4" /> New Pull Session
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
+
+      {/* Create Session Dialog */}
+      <Dialog open={isAddSessionDialogOpen} onOpenChange={setIsAddSessionDialogOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Create New Pull Planning Session</DialogTitle>
+            <DialogDescription>
+              Create a new pull planning session for collaborative task sequence planning.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <Form {...sessionForm}>
+            <form onSubmit={sessionForm.handleSubmit(handleCreateSession)} className="space-y-4">
+              <FormField
+                control={sessionForm.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Session Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Session name" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={sessionForm.control}
+                name="targetDate"
+                render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel>Target Date</FormLabel>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button
+                            variant="outline"
+                            className={cn(
+                              "w-full pl-3 text-left font-normal",
+                              !field.value && "text-muted-foreground"
+                            )}
+                          >
+                            {field.value ? (
+                              format(field.value, "PPP")
+                            ) : (
+                              <span>Pick a date</span>
+                            )}
+                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={field.value}
+                          onSelect={field.onChange}
+                          initialFocus
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={sessionForm.control}
+                name="milestoneId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Related Milestone (Optional)</FormLabel>
+                    <Select
+                      onValueChange={(value) => field.onChange(parseInt(value))}
+                      value={field.value?.toString() || ""}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a milestone" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="">None</SelectItem>
+                        {milestones && milestones.map((milestone: any) => (
+                          <SelectItem key={milestone.id} value={milestone.id.toString()}>
+                            {milestone.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={sessionForm.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description (Optional)</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Session description"
+                        className="resize-none"
+                        {...field}
+                        value={field.value || ''}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <DialogFooter>
+                <Button type="submit" disabled={createSessionMutation.isPending}>
+                  {createSessionMutation.isPending ? "Creating..." : "Create Session"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Task Dialog */}
+      <Dialog open={isAddTaskDialogOpen} onOpenChange={setIsAddTaskDialogOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Add New Task</DialogTitle>
+            <DialogDescription>
+              Add a new task to the pull planning session.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <Form {...taskForm}>
+            <form onSubmit={taskForm.handleSubmit(handleCreateTask)} className="space-y-4">
+              <FormField
+                control={taskForm.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Task Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Task name" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={taskForm.control}
+                  name="duration"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Duration (days)</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="number" 
+                          min={1} 
+                          {...field}
+                          onChange={(e) => field.onChange(parseInt(e.target.value))}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={taskForm.control}
+                  name="status"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Status</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select status" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="not_started">Not Started</SelectItem>
+                          <SelectItem value="in_progress">In Progress</SelectItem>
+                          <SelectItem value="completed">Completed</SelectItem>
+                          <SelectItem value="blocked">Blocked</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              
+              <FormField
+                control={taskForm.control}
+                name="responsible"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Responsible Party</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Person or team responsible" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={taskForm.control}
+                name="color"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Color (Optional)</FormLabel>
+                    <div className="grid grid-cols-6 gap-2">
+                      {[
+                        'bg-gray-100', 'bg-red-100', 'bg-orange-100', 
+                        'bg-yellow-100', 'bg-green-100', 'bg-blue-100',
+                        'bg-indigo-100', 'bg-purple-100', 'bg-pink-100', 
+                        'bg-gray-200', 'bg-red-200', 'bg-green-200'
+                      ].map((color) => (
+                        <div
+                          key={color}
+                          className={`w-8 h-8 rounded-full cursor-pointer ${color} ${field.value === color ? 'ring-2 ring-primary ring-offset-2' : ''}`}
+                          onClick={() => field.onChange(color)}
+                        ></div>
+                      ))}
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={taskForm.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description (Optional)</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Task description"
+                        className="resize-none"
+                        {...field}
+                        value={field.value || ''}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <DialogFooter>
+                <Button type="submit" disabled={createTaskMutation.isPending}>
+                  {createTaskMutation.isPending ? "Adding..." : "Add Task"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Task Dialog */}
+      <Dialog open={isEditTaskDialogOpen} onOpenChange={setIsEditTaskDialogOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Edit Task</DialogTitle>
+            <DialogDescription>
+              Update the details of this task.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <Form {...taskForm}>
+            <form onSubmit={taskForm.handleSubmit(handleUpdateTask)} className="space-y-4">
+              <FormField
+                control={taskForm.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Task Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Task name" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={taskForm.control}
+                  name="duration"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Duration (days)</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="number" 
+                          min={1} 
+                          {...field}
+                          onChange={(e) => field.onChange(parseInt(e.target.value))}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={taskForm.control}
+                  name="status"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Status</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select status" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="not_started">Not Started</SelectItem>
+                          <SelectItem value="in_progress">In Progress</SelectItem>
+                          <SelectItem value="completed">Completed</SelectItem>
+                          <SelectItem value="blocked">Blocked</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              
+              <FormField
+                control={taskForm.control}
+                name="responsible"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Responsible Party</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Person or team responsible" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={taskForm.control}
+                name="color"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Color (Optional)</FormLabel>
+                    <div className="grid grid-cols-6 gap-2">
+                      {[
+                        'bg-gray-100', 'bg-red-100', 'bg-orange-100', 
+                        'bg-yellow-100', 'bg-green-100', 'bg-blue-100',
+                        'bg-indigo-100', 'bg-purple-100', 'bg-pink-100', 
+                        'bg-gray-200', 'bg-red-200', 'bg-green-200'
+                      ].map((color) => (
+                        <div
+                          key={color}
+                          className={`w-8 h-8 rounded-full cursor-pointer ${color} ${field.value === color ? 'ring-2 ring-primary ring-offset-2' : ''}`}
+                          onClick={() => field.onChange(color)}
+                        ></div>
+                      ))}
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={taskForm.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description (Optional)</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Task description"
+                        className="resize-none"
+                        {...field}
+                        value={field.value || ''}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <DialogFooter>
+                <Button type="submit" disabled={updateTaskMutation.isPending}>
+                  {updateTaskMutation.isPending ? "Updating..." : "Update Task"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

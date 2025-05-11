@@ -264,7 +264,8 @@ export const projectsRelations = relations(projects, ({ many }) => ({
   phases: many(phases),
   tasks: many(tasks),
   projectMembers: many(projectMembers),
-  milestones: many(milestones)
+  milestones: many(milestones),
+  pullSessions: many(pullSessions)
 }));
 
 export const projectMembersRelations = relations(projectMembers, ({ one }) => ({
@@ -372,9 +373,111 @@ export const varianceLogsRelations = relations(varianceLogs, ({ one }) => ({
   })
 }));
 
-export const milestonesRelations = relations(milestones, ({ one }) => ({
+export const milestonesRelations = relations(milestones, ({ one, many }) => ({
   project: one(projects, {
     fields: [milestones.projectId],
     references: [projects.id]
+  }),
+  pullSessions: many(pullSessions)
+}));
+
+// Pull Planning schemas
+
+// Pull planning session enum
+export const pullSessionStatusEnum = pgEnum('pull_session_status', ['draft', 'in_progress', 'completed']);
+
+// Pull task status enum
+export const pullTaskStatusEnum = pgEnum('pull_task_status', ['not_started', 'in_progress', 'completed', 'blocked']);
+
+// Pull planning session schema
+export const pullSessions = pgTable("pull_sessions", {
+  id: serial("id").primaryKey(),
+  projectId: integer("project_id").notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  name: text("name").notNull(),
+  targetDate: timestamp("target_date").notNull(),
+  description: text("description"),
+  milestoneId: integer("milestone_id").references(() => milestones.id),
+  status: pullSessionStatusEnum("status").notNull().default("draft"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Pull task schema
+export const pullTasks = pgTable("pull_tasks", {
+  id: serial("id").primaryKey(),
+  sessionId: integer("session_id").notNull().references(() => pullSessions.id, { onDelete: 'cascade' }),
+  name: text("name").notNull(),
+  duration: integer("duration").notNull().default(1),
+  responsible: text("responsible").notNull(),
+  status: pullTaskStatusEnum("status").notNull().default("not_started"),
+  description: text("description"),
+  order: integer("order").notNull().default(0),
+  color: text("color"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Task prerequisites (dependencies)
+export const taskPrerequisites = pgTable("task_prerequisites", {
+  id: serial("id").primaryKey(),
+  taskId: integer("task_id").notNull().references(() => pullTasks.id, { onDelete: 'cascade' }),
+  prerequisiteId: integer("prerequisite_id").notNull().references(() => pullTasks.id, { onDelete: 'cascade' }),
+  createdAt: timestamp("created_at").defaultNow()
+});
+
+// Define insert schemas
+// Create base pull session schema
+const basePullSessionSchema = createInsertSchema(pullSessions).omit({ id: true, createdAt: true, updatedAt: true });
+
+// Extend with custom date handling
+export const insertPullSessionSchema = basePullSessionSchema.extend({
+  targetDate: z.coerce.date()
+});
+
+export const insertPullTaskSchema = createInsertSchema(pullTasks).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertTaskPrerequisiteSchema = createInsertSchema(taskPrerequisites).omit({ id: true, createdAt: true });
+
+// Define types
+export type PullSession = typeof pullSessions.$inferSelect;
+export type InsertPullSession = z.infer<typeof insertPullSessionSchema>;
+
+export type PullTask = typeof pullTasks.$inferSelect;
+export type InsertPullTask = z.infer<typeof insertPullTaskSchema>;
+
+export type TaskPrerequisite = typeof taskPrerequisites.$inferSelect;
+export type InsertTaskPrerequisite = z.infer<typeof insertTaskPrerequisiteSchema>;
+
+// Define relations
+export const pullSessionsRelations = relations(pullSessions, ({ one, many }) => ({
+  project: one(projects, {
+    fields: [pullSessions.projectId],
+    references: [projects.id]
+  }),
+  milestone: one(milestones, {
+    fields: [pullSessions.milestoneId],
+    references: [milestones.id]
+  }),
+  tasks: many(pullTasks)
+}));
+
+export const pullTasksRelations = relations(pullTasks, ({ one, many }) => ({
+  session: one(pullSessions, {
+    fields: [pullTasks.sessionId],
+    references: [pullSessions.id]
+  }),
+  prerequisites: many(taskPrerequisites, { relationName: 'task_prerequisites' }),
+  successors: many(taskPrerequisites, { relationName: 'task_successors' })
+}));
+
+export const taskPrerequisitesRelations = relations(taskPrerequisites, ({ one }) => ({
+  task: one(pullTasks, {
+    fields: [taskPrerequisites.taskId],
+    references: [pullTasks.id],
+    relationName: 'task_prerequisites'
+  }),
+  prerequisite: one(pullTasks, {
+    fields: [taskPrerequisites.prerequisiteId],
+    references: [pullTasks.id],
+    relationName: 'task_successors'
   })
 }));
