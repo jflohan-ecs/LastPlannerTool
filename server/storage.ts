@@ -13,6 +13,9 @@ import {
   trades,
   projectMembers,
   milestones,
+  pullSessions,
+  pullTasks,
+  taskPrerequisites,
   type User,
   type InsertUser,
   type Project,
@@ -38,7 +41,13 @@ import {
   type Trade,
   type InsertTrade,
   type Milestone,
-  type InsertMilestone
+  type InsertMilestone,
+  type PullSession,
+  type InsertPullSession,
+  type PullTask,
+  type InsertPullTask,
+  type TaskPrerequisite,
+  type InsertTaskPrerequisite
 } from "@shared/schema";
 
 export interface IStorage {
@@ -110,6 +119,24 @@ export interface IStorage {
   createMilestone(milestone: InsertMilestone): Promise<Milestone>;
   updateMilestone(id: number, milestone: Partial<InsertMilestone>): Promise<Milestone | undefined>;
   deleteMilestone(id: number): Promise<boolean>;
+  
+  // Pull Planning Sessions
+  getPullSessionsByProject(projectId: number): Promise<PullSession[]>;
+  getPullSession(id: number): Promise<PullSession | undefined>;
+  createPullSession(session: InsertPullSession): Promise<PullSession>;
+  updatePullSession(id: number, session: Partial<InsertPullSession>): Promise<PullSession | undefined>;
+  deletePullSession(id: number): Promise<boolean>;
+  
+  // Pull Planning Tasks
+  getPullTasksBySession(sessionId: number): Promise<PullTask[]>;
+  createPullTask(task: InsertPullTask): Promise<PullTask>;
+  updatePullTask(id: number, task: Partial<InsertPullTask>): Promise<PullTask | undefined>;
+  deletePullTask(id: number): Promise<boolean>;
+  
+  // Task Prerequisites
+  getTaskPrerequisites(taskId: number): Promise<PullTask[]>;
+  addTaskPrerequisite(taskId: number, prerequisiteId: number): Promise<TaskPrerequisite>;
+  removeTaskPrerequisite(taskId: number, prerequisiteId: number): Promise<boolean>;
 }
 
 export class MemStorage implements IStorage {
@@ -127,6 +154,9 @@ export class MemStorage implements IStorage {
   private varianceLogs: Map<number, VarianceLog>;
   private projectMembers: Map<number, any>;
   private milestones: Map<number, Milestone>;
+  private pullSessions: Map<number, PullSession>;
+  private pullTasks: Map<number, PullTask>;
+  private taskPrerequisites: Map<number, TaskPrerequisite>;
   
   private userIdCounter: number;
   private projectIdCounter: number;
@@ -142,6 +172,9 @@ export class MemStorage implements IStorage {
   private varianceLogIdCounter: number;
   private projectMemberIdCounter: number;
   private milestoneIdCounter: number;
+  private pullSessionIdCounter: number;
+  private pullTaskIdCounter: number;
+  private taskPrerequisiteIdCounter: number;
 
   constructor() {
     this.users = new Map();
@@ -158,6 +191,9 @@ export class MemStorage implements IStorage {
     this.varianceLogs = new Map();
     this.projectMembers = new Map();
     this.milestones = new Map();
+    this.pullSessions = new Map();
+    this.pullTasks = new Map();
+    this.taskPrerequisites = new Map();
     
     this.userIdCounter = 1;
     this.projectIdCounter = 1;
@@ -173,6 +209,9 @@ export class MemStorage implements IStorage {
     this.varianceLogIdCounter = 1;
     this.projectMemberIdCounter = 1;
     this.milestoneIdCounter = 1;
+    this.pullSessionIdCounter = 1;
+    this.pullTaskIdCounter = 1;
+    this.taskPrerequisiteIdCounter = 1;
     
     // Initialize default process types
     this.seedInitialData();
@@ -612,6 +651,151 @@ export class MemStorage implements IStorage {
   
   async deleteMilestone(id: number): Promise<boolean> {
     return this.milestones.delete(id);
+  }
+  
+  // Pull Planning Sessions Methods
+  async getPullSessionsByProject(projectId: number): Promise<PullSession[]> {
+    return Array.from(this.pullSessions.values()).filter(
+      (session) => session.projectId === projectId
+    );
+  }
+  
+  async getPullSession(id: number): Promise<PullSession | undefined> {
+    return this.pullSessions.get(id);
+  }
+  
+  async createPullSession(insertSession: InsertPullSession): Promise<PullSession> {
+    const id = this.pullSessionIdCounter++;
+    const now = new Date();
+    
+    // Set default values
+    const status = insertSession.status || "active";
+    const description = insertSession.description || null;
+    
+    const session: PullSession = { 
+      ...insertSession, 
+      id, 
+      createdAt: now, 
+      updatedAt: now,
+      status,
+      description
+    };
+    
+    this.pullSessions.set(id, session);
+    return session;
+  }
+  
+  async updatePullSession(id: number, session: Partial<InsertPullSession>): Promise<PullSession | undefined> {
+    const existingSession = this.pullSessions.get(id);
+    if (!existingSession) return undefined;
+    
+    const now = new Date();
+    const updatedSession = { ...existingSession, ...session, updatedAt: now };
+    this.pullSessions.set(id, updatedSession);
+    return updatedSession;
+  }
+  
+  async deletePullSession(id: number): Promise<boolean> {
+    // Also delete all associated tasks
+    const pullTasks = Array.from(this.pullTasks.values()).filter(
+      (task) => task.sessionId === id
+    );
+    
+    for (const task of pullTasks) {
+      this.deletePullTask(task.id);
+    }
+    
+    return this.pullSessions.delete(id);
+  }
+  
+  // Pull Planning Tasks Methods
+  async getPullTasksBySession(sessionId: number): Promise<PullTask[]> {
+    return Array.from(this.pullTasks.values())
+      .filter((task) => task.sessionId === sessionId)
+      .sort((a, b) => a.order - b.order);
+  }
+  
+  async createPullTask(insertTask: InsertPullTask): Promise<PullTask> {
+    const id = this.pullTaskIdCounter++;
+    const now = new Date();
+    
+    // Set default values
+    const status = insertTask.status || "planned";
+    const color = insertTask.color || "#6b7280";
+    const description = insertTask.description || null;
+    const duration = insertTask.duration || 1;
+    const order = insertTask.order || 0;
+    
+    const task: PullTask = { 
+      ...insertTask, 
+      id, 
+      createdAt: now, 
+      updatedAt: now,
+      status,
+      color,
+      description,
+      duration,
+      order
+    };
+    
+    this.pullTasks.set(id, task);
+    return task;
+  }
+  
+  async updatePullTask(id: number, task: Partial<InsertPullTask>): Promise<PullTask | undefined> {
+    const existingTask = this.pullTasks.get(id);
+    if (!existingTask) return undefined;
+    
+    const now = new Date();
+    const updatedTask = { ...existingTask, ...task, updatedAt: now };
+    this.pullTasks.set(id, updatedTask);
+    return updatedTask;
+  }
+  
+  async deletePullTask(id: number): Promise<boolean> {
+    // Delete all prerequisites relations
+    const taskPrerequisites = Array.from(this.taskPrerequisites.values()).filter(
+      (prerequisite) => prerequisite.taskId === id || prerequisite.prerequisiteId === id
+    );
+    
+    for (const prerequisite of taskPrerequisites) {
+      this.taskPrerequisites.delete(prerequisite.id);
+    }
+    
+    return this.pullTasks.delete(id);
+  }
+  
+  // Task Prerequisites Methods
+  async getTaskPrerequisites(taskId: number): Promise<PullTask[]> {
+    const prerequisites = Array.from(this.taskPrerequisites.values())
+      .filter((prerequisite) => prerequisite.taskId === taskId)
+      .map((prerequisite) => prerequisite.prerequisiteId);
+    
+    return Array.from(this.pullTasks.values())
+      .filter((task) => prerequisites.includes(task.id));
+  }
+  
+  async addTaskPrerequisite(taskId: number, prerequisiteId: number): Promise<TaskPrerequisite> {
+    const id = this.taskPrerequisiteIdCounter++;
+    
+    const prerequisite: TaskPrerequisite = {
+      id,
+      taskId,
+      prerequisiteId
+    };
+    
+    this.taskPrerequisites.set(id, prerequisite);
+    return prerequisite;
+  }
+  
+  async removeTaskPrerequisite(taskId: number, prerequisiteId: number): Promise<boolean> {
+    const prerequisite = Array.from(this.taskPrerequisites.values()).find(
+      (p) => p.taskId === taskId && p.prerequisiteId === prerequisiteId
+    );
+    
+    if (!prerequisite) return false;
+    
+    return this.taskPrerequisites.delete(prerequisite.id);
   }
 }
 
