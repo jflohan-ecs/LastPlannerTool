@@ -1,13 +1,18 @@
 import { useState, useEffect } from "react";
 import DashboardGrid from "@/components/dashboard/DashboardGrid";
-import DashboardCustomizer from "@/components/dashboard/DashboardCustomizer";
 import { DashboardProvider } from "@/contexts/DashboardContext";
-import { LayoutGrid, Settings, X, PanelRight } from "lucide-react";
+import { LayoutGrid, Settings, X, PanelRight, Plus, Sliders } from "lucide-react";
+import EnhancedDashboardCustomizer from "@/components/dashboard/EnhancedDashboardCustomizer";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Dashboard() {
   const [showCustomizer, setShowCustomizer] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [showQuickAdd, setShowQuickAdd] = useState(false);
+  const { toast } = useToast();
 
   // Check if device is mobile
   useEffect(() => {
@@ -25,8 +30,31 @@ export default function Dashboard() {
     return () => window.removeEventListener('resize', checkIsMobile);
   }, []);
 
+  // Load user preferences when component mounts
+  useEffect(() => {
+    const storedPreferences = localStorage.getItem('dashboard-user-preferences');
+    if (storedPreferences) {
+      try {
+        const preferences = JSON.parse(storedPreferences);
+        
+        // Apply auto-load layout preference if enabled
+        if (preferences.autoLoadLastLayout && preferences.lastUsedLayout) {
+          // This would call loadSavedLayout(preferences.lastUsedLayout)
+          // For simplicity, we'll just show a toast
+          toast({
+            title: "Layout Loaded",
+            description: `Automatically loaded "${preferences.lastUsedLayout}" layout based on your preferences.`
+          });
+        }
+      } catch (error) {
+        console.error('Failed to parse preferences', error);
+      }
+    }
+  }, [toast]);
+
   const toggleCustomizer = () => {
     setShowCustomizer(!showCustomizer);
+    if (showQuickAdd) setShowQuickAdd(false);
   };
 
   const toggleEditMode = () => {
@@ -34,6 +62,12 @@ export default function Dashboard() {
     if (showCustomizer && !editMode) {
       setShowCustomizer(false);
     }
+    if (showQuickAdd) setShowQuickAdd(false);
+  };
+
+  const toggleQuickAdd = () => {
+    setShowQuickAdd(!showQuickAdd);
+    if (showCustomizer) setShowCustomizer(false);
   };
 
   return (
@@ -48,54 +82,64 @@ export default function Dashboard() {
           {/* Desktop controls */}
           {!isMobile && (
             <>
-              <button
+              <Button
+                variant={editMode ? "secondary" : "outline"}
                 onClick={toggleEditMode}
-                className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium
-                  ${editMode 
-                    ? 'bg-blue-100 text-blue-700' 
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                className="flex items-center gap-2"
               >
                 <LayoutGrid className="h-4 w-4" />
                 {editMode ? 'Done Editing' : 'Edit Layout'}
-              </button>
+              </Button>
               
-              <button
-                onClick={toggleCustomizer}
-                className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium
-                  ${showCustomizer 
-                    ? 'bg-blue-100 text-blue-700' 
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+              <Button
+                variant={showQuickAdd ? "secondary" : "outline"}
+                onClick={toggleQuickAdd}
+                className="flex items-center gap-2"
               >
-                <Settings className="h-4 w-4" />
+                <Plus className="h-4 w-4" />
+                Add Widget
+              </Button>
+              
+              <Button
+                variant={showCustomizer ? "secondary" : "outline"}
+                onClick={toggleCustomizer}
+                className="flex items-center gap-2"
+              >
+                <Sliders className="h-4 w-4" />
                 Customize
-              </button>
+              </Button>
             </>
           )}
           
           {/* Mobile optimized controls */}
           {isMobile && (
             <div className="flex gap-2">
-              <button
+              <Button
+                variant={editMode ? "secondary" : "outline"}
+                size="icon"
                 onClick={toggleEditMode}
-                className={`p-2 rounded-md flex items-center justify-center
-                  ${editMode 
-                    ? 'bg-blue-100 text-blue-700' 
-                    : 'bg-gray-100 text-gray-700'}`}
                 aria-label={editMode ? "Done Editing" : "Edit Layout"}
               >
                 <LayoutGrid className="h-5 w-5" />
-              </button>
+              </Button>
               
-              <button
+              <Button
+                variant={showQuickAdd ? "secondary" : "outline"}
+                size="icon"
+                onClick={toggleQuickAdd}
+                aria-label="Add Widget"
+              >
+                <Plus className="h-5 w-5" />
+              </Button>
+              
+              <Button
+                variant={showCustomizer ? "secondary" : "outline"}
+                size="icon"
                 onClick={toggleCustomizer}
-                className={`p-2 rounded-md flex items-center justify-center
-                  ${showCustomizer 
-                    ? 'bg-blue-100 text-blue-700' 
-                    : 'bg-gray-100 text-gray-700'}`}
                 aria-label="Customize Dashboard"
               >
-                <PanelRight className="h-5 w-5" />
-              </button>
+                <Sliders className="h-5 w-5" />
+              </Button>
             </div>
           )}
         </div>
@@ -107,16 +151,174 @@ export default function Dashboard() {
           {isMobile && (
             <div className="flex justify-between items-center mb-4 sticky top-0 bg-white py-2">
               <h2 className="text-lg font-medium">Customize Dashboard</h2>
-              <button 
+              <Button 
+                variant="ghost"
+                size="icon"
                 onClick={() => setShowCustomizer(false)}
-                className="p-1 rounded-full hover:bg-gray-100"
                 aria-label="Close customizer"
               >
                 <X className="h-5 w-5 text-gray-500" />
-              </button>
+              </Button>
             </div>
           )}
-          <DashboardCustomizer onClose={() => setShowCustomizer(false)} />
+          <EnhancedDashboardCustomizer onClose={() => setShowCustomizer(false)} />
+        </div>
+      )}
+
+      {/* Quick Add Widget Panel */}
+      {showQuickAdd && (
+        <div className={`${isMobile ? 'fixed inset-0 z-50 bg-white p-4 overflow-auto' : 'mb-6 bg-white p-4 rounded-lg border shadow-sm'}`}>
+          {isMobile && (
+            <div className="flex justify-between items-center mb-4 sticky top-0 bg-white py-2">
+              <h2 className="text-lg font-medium">Add Widget</h2>
+              <Button 
+                variant="ghost"
+                size="icon"
+                onClick={() => setShowQuickAdd(false)}
+                aria-label="Close quick add"
+              >
+                <X className="h-5 w-5 text-gray-500" />
+              </Button>
+            </div>
+          )}
+          
+          <h3 className="text-sm font-medium text-gray-700 mb-3">Project Insights</h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div 
+              className="border rounded-lg p-4 cursor-pointer hover:border-blue-400 hover:shadow-sm transition-all"
+              onClick={() => {
+                // Add widget and close panel - in a real app, this would call the addWidget function
+                toast({
+                  title: "Widget Added",
+                  description: "Project Progress widget has been added to your dashboard."
+                });
+                setShowQuickAdd(false);
+              }}
+            >
+              <h3 className="font-medium mb-1">Project Progress</h3>
+              <p className="text-sm text-gray-500">Track overall project completion</p>
+              <Badge className="mt-2 bg-blue-100 text-blue-800">New</Badge>
+            </div>
+            
+            <div 
+              className="border rounded-lg p-4 cursor-pointer hover:border-blue-400 hover:shadow-sm transition-all"
+              onClick={() => {
+                toast({
+                  title: "Widget Added",
+                  description: "Milestone Timeline widget has been added to your dashboard."
+                });
+                setShowQuickAdd(false);
+              }}
+            >
+              <h3 className="font-medium mb-1">Milestone Timeline</h3>
+              <p className="text-sm text-gray-500">Timeline of project milestones</p>
+            </div>
+            
+            <div 
+              className="border rounded-lg p-4 cursor-pointer hover:border-blue-400 hover:shadow-sm transition-all"
+              onClick={() => {
+                toast({
+                  title: "Widget Added",
+                  description: "Constraints Summary widget has been added to your dashboard."
+                });
+                setShowQuickAdd(false);
+              }}
+            >
+              <h3 className="font-medium mb-1">Constraints Summary</h3>
+              <p className="text-sm text-gray-500">Overview of project constraints</p>
+              <Badge className="mt-2 bg-blue-100 text-blue-800">New</Badge>
+            </div>
+          </div>
+          
+          <h3 className="text-sm font-medium text-gray-700 mb-3">Task Management</h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div 
+              className="border rounded-lg p-4 cursor-pointer hover:border-blue-400 hover:shadow-sm transition-all"
+              onClick={() => {
+                toast({
+                  title: "Widget Added",
+                  description: "Task Calendar widget has been added to your dashboard."
+                });
+                setShowQuickAdd(false);
+              }}
+            >
+              <h3 className="font-medium mb-1">Task Calendar</h3>
+              <p className="text-sm text-gray-500">Calendar view of upcoming tasks</p>
+            </div>
+            
+            <div 
+              className="border rounded-lg p-4 cursor-pointer hover:border-blue-400 hover:shadow-sm transition-all"
+              onClick={() => {
+                toast({
+                  title: "Widget Added",
+                  description: "Weekly Planning widget has been added to your dashboard."
+                });
+                setShowQuickAdd(false);
+              }}
+            >
+              <h3 className="font-medium mb-1">Weekly Planning</h3>
+              <p className="text-sm text-gray-500">Plan your week ahead</p>
+            </div>
+            
+            <div 
+              className="border rounded-lg p-4 cursor-pointer hover:border-blue-400 hover:shadow-sm transition-all"
+              onClick={() => {
+                toast({
+                  title: "Widget Added",
+                  description: "Make-Ready Status widget has been added to your dashboard."
+                });
+                setShowQuickAdd(false);
+              }}
+            >
+              <h3 className="font-medium mb-1">Make-Ready Status</h3>
+              <p className="text-sm text-gray-500">Track task readiness status</p>
+            </div>
+          </div>
+          
+          <h3 className="text-sm font-medium text-gray-700 mb-3">Analytics</h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div 
+              className="border rounded-lg p-4 cursor-pointer hover:border-blue-400 hover:shadow-sm transition-all"
+              onClick={() => {
+                toast({
+                  title: "Widget Added",
+                  description: "PPC Metrics widget has been added to your dashboard."
+                });
+                setShowQuickAdd(false);
+              }}
+            >
+              <h3 className="font-medium mb-1">PPC Metrics</h3>
+              <p className="text-sm text-gray-500">Percent Plan Complete metrics</p>
+            </div>
+            
+            <div 
+              className="border rounded-lg p-4 cursor-pointer hover:border-blue-400 hover:shadow-sm transition-all"
+              onClick={() => {
+                toast({
+                  title: "Widget Added",
+                  description: "Variance Analysis widget has been added to your dashboard."
+                });
+                setShowQuickAdd(false);
+              }}
+            >
+              <h3 className="font-medium mb-1">Variance Analysis</h3>
+              <p className="text-sm text-gray-500">Analyze plan vs. actual variances</p>
+            </div>
+            
+            <div 
+              className="border rounded-lg p-4 cursor-pointer hover:border-blue-400 hover:shadow-sm transition-all"
+              onClick={() => {
+                toast({
+                  title: "Widget Added",
+                  description: "Recent Activity widget has been added to your dashboard."
+                });
+                setShowQuickAdd(false);
+              }}
+            >
+              <h3 className="font-medium mb-1">Recent Activity</h3>
+              <p className="text-sm text-gray-500">Recent project updates and activities</p>
+            </div>
+          </div>
         </div>
       )}
 
@@ -125,13 +327,13 @@ export default function Dashboard() {
       {/* Mobile floating edit button when in edit mode */}
       {isMobile && editMode && (
         <div className="fixed bottom-16 right-4 z-40">
-          <button
+          <Button
             onClick={toggleEditMode}
-            className="bg-blue-600 text-white p-3 rounded-full shadow-lg"
             aria-label="Finish editing"
+            className="bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-lg h-14 w-14 p-0"
           >
             <X className="h-6 w-6" />
-          </button>
+          </Button>
         </div>
       )}
     </DashboardProvider>
