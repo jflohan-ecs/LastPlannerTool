@@ -16,19 +16,19 @@ export const format = (date: Date | string | number, formatStr: string): string 
   return dateFnsFormat(dateObj, formatStr, { locale: enGB });
 };
 
-// Format date as DD/MM/YYYY (British format)
+// Format date as DD/MM/YY (British format with 2-digit year)
 export const formatDate = (date: Date | string | number): string => {
-  return format(date, 'dd/MM/yyyy');
+  return format(date, 'dd/MM/yy');
 };
 
-// Format date and time as DD/MM/YYYY HH:mm (British format)
+// Format date and time as DD/MM/YY HH:mm (British format with 2-digit year)
 export const formatDateTime = (date: Date | string | number): string => {
-  return format(date, 'dd/MM/yyyy HH:mm');
+  return format(date, 'dd/MM/yy HH:mm');
 };
 
-// Format date for display in tables with short month name
+// Format date for display in tables with short month name and 2-digit year
 export const formatTableDate = (date: Date | string | number): string => {
-  return format(date, 'dd MMM yyyy');
+  return format(date, 'dd MMM yy');
 };
 
 // Format date with month name and day (e.g., "15 January" or "15 Jan")
@@ -36,9 +36,9 @@ export const formatDateWithMonth = (date: Date | string | number, short: boolean
   return format(date, short ? 'dd MMM' : 'dd MMMM');
 };
 
-// Format date fully with day of week (e.g., "Monday, 15 January 2023")
+// Format date fully with day of week (e.g., "Monday, 15 January 25")
 export const formatDateFull = (date: Date | string | number): string => {
-  return format(date, 'EEEE, dd MMMM yyyy');
+  return format(date, 'EEEE, dd MMMM yy');
 };
 
 // Format date for input fields (YYYY-MM-DD)

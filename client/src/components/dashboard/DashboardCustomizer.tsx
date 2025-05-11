@@ -21,7 +21,13 @@ export default function DashboardCustomizer({ onClose }: DashboardCustomizerProp
     resetDashboard,
     saveCurrentLayout,
     loadSavedLayout,
-    getSavedLayouts
+    getSavedLayouts,
+    deleteSavedLayout,
+    currentTheme,
+    availableThemes,
+    applyTheme,
+    setDensity,
+    setColorScheme
   } = useDashboard();
   
   const [showWidgetSelector, setShowWidgetSelector] = useState(false);
@@ -335,8 +341,7 @@ export default function DashboardCustomizer({ onClose }: DashboardCustomizerProp
                   key={theme}
                   className={`p-3 rounded-md border cursor-pointer transition-all hover:border-blue-400 hover:shadow-sm ${theme === 'Default' ? 'border-blue-500 bg-blue-50' : 'border-gray-200'}`}
                   onClick={() => {
-                    // Theme application logic will be added
-                    console.log(`Applying theme: ${theme}`);
+                    applyTheme(theme);
                   }}
                 >
                   <div className="flex justify-between items-center mb-2">
@@ -376,8 +381,7 @@ export default function DashboardCustomizer({ onClose }: DashboardCustomizerProp
                   key={scheme.name}
                   className={`p-2 rounded-md border cursor-pointer transition-all hover:border-blue-400 hover:shadow-sm ${scheme.name === 'Default' ? 'border-blue-500' : 'border-gray-200'}`}
                   onClick={() => {
-                    // Color scheme application logic will be added
-                    console.log(`Applying scheme: ${scheme.name}`);
+                    setColorScheme(scheme.name.toLowerCase());
                   }}
                 >
                   <span className="text-xs font-medium block mb-1 text-center">{scheme.name}</span>

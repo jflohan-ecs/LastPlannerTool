@@ -620,6 +620,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         widgets,
         availableWidgets: availableWidgetTypes,
         expandedWidgets,
+        currentTheme,
+        availableThemes,
         addWidget,
         removeWidget,
         updateWidgetPosition,
@@ -629,7 +631,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         resetDashboard,
         saveCurrentLayout,
         loadSavedLayout,
-        getSavedLayouts
+        deleteSavedLayout,
+        getSavedLayouts,
+        applyTheme,
+        setDensity,
+        setColorScheme
       }}
     >
       {children}
