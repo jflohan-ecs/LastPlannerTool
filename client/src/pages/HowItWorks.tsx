@@ -13,7 +13,9 @@ import {
   CheckSquare,
   LayoutPanelLeft,
   AlertCircle,
-  Workflow
+  Workflow,
+  Network,
+  Columns
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -134,6 +136,10 @@ export default function HowItWorks() {
                   <li className="flex items-start">
                     <ArrowRight className="h-4 w-4 text-indigo-500 mt-1 mr-2 flex-shrink-0" />
                     <span>Assign trades and allocate resources</span>
+                  </li>
+                  <li className="flex items-start">
+                    <ArrowRight className="h-4 w-4 text-indigo-500 mt-1 mr-2 flex-shrink-0" />
+                    <span>Visualize task sequences using Gantt charts and network diagrams</span>
                   </li>
                 </ul>
               </div>
@@ -323,11 +329,108 @@ export default function HowItWorks() {
                     <ArrowRight className="h-4 w-4 text-red-500 mt-1 mr-2 flex-shrink-0" />
                     <span>Analyze trends and identify improvement opportunities</span>
                   </li>
+                  <li className="flex items-start">
+                    <ArrowRight className="h-4 w-4 text-red-500 mt-1 mr-2 flex-shrink-0" />
+                    <span>Use visualization tools to compare planned vs. actual performance</span>
+                  </li>
                 </ul>
               </div>
             </CardContent>
           </Card>
         </div>
+      </section>
+
+      {/* Visualization Tools Section */}
+      <section className="mb-12">
+        <h2 className="text-2xl font-bold mb-6">Visualization Tools</h2>
+        <Card>
+          <CardHeader>
+            <CardTitle>Task Visualization Features</CardTitle>
+            <CardDescription>
+              Advanced visualization tools to support each phase of the Last Planner System
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p>
+              Our application includes powerful visualization tools designed to support different aspects of the 
+              Last Planner System workflow. Each visualization provides a unique perspective on your tasks and activities.
+            </p>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
+              <div className="border rounded-md p-4">
+                <div className="flex items-center mb-2">
+                  <Calendar className="h-5 w-5 mr-2 text-blue-500" />
+                  <h3 className="font-medium">Gantt Chart</h3>
+                </div>
+                <p className="text-sm text-gray-600 mb-2">
+                  Displays tasks with their durations and dependencies on a timeline.
+                </p>
+                <div className="bg-gray-50 p-2 rounded text-xs">
+                  <span className="font-medium">Supports:</span> Master scheduling, phase planning, and lookahead planning
+                </div>
+              </div>
+
+              <div className="border rounded-md p-4">
+                <div className="flex items-center mb-2">
+                  <Network className="h-5 w-5 mr-2 text-purple-500" />
+                  <h3 className="font-medium">Network Diagram</h3>
+                </div>
+                <p className="text-sm text-gray-600 mb-2">
+                  Shows task relationships and dependencies in a node-based graph.
+                </p>
+                <div className="bg-gray-50 p-2 rounded text-xs">
+                  <span className="font-medium">Supports:</span> Constraint identification, dependency analysis, and critical path management
+                </div>
+              </div>
+
+              <div className="border rounded-md p-4">
+                <div className="flex items-center mb-2">
+                  <Columns className="h-5 w-5 mr-2 text-green-500" />
+                  <h3 className="font-medium">Kanban Board</h3>
+                </div>
+                <p className="text-sm text-gray-600 mb-2">
+                  Organizes tasks by status in a columnar layout for workflow tracking.
+                </p>
+                <div className="bg-gray-50 p-2 rounded text-xs">
+                  <span className="font-medium">Supports:</span> Weekly work planning, task status tracking, and daily planning
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 bg-blue-50 p-4 rounded-md">
+              <h4 className="font-medium mb-2 flex items-center">
+                <ArrowRight className="h-4 w-4 mr-2" />
+                Using Visualizations in the LPS Workflow
+              </h4>
+              <ul className="space-y-2 text-sm">
+                <li className="flex items-start">
+                  <span className="font-medium mr-2">•</span>
+                  <span><strong>SHOULD Planning:</strong> Use the Gantt Chart to establish overall project timelines and create master schedules.</span>
+                </li>
+                <li className="flex items-start">
+                  <span className="font-medium mr-2">•</span>
+                  <span><strong>CAN Planning:</strong> Use the Network Diagram to analyze dependencies and identify constraints that could impact task readiness.</span>
+                </li>
+                <li className="flex items-start">
+                  <span className="font-medium mr-2">•</span>
+                  <span><strong>WILL Planning:</strong> Use the Kanban Board to track weekly commitments and monitor task status.</span>
+                </li>
+                <li className="flex items-start">
+                  <span className="font-medium mr-2">•</span>
+                  <span><strong>DID Analysis:</strong> Use all visualization tools with performance metrics to analyze completed work and identify improvement opportunities.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div className="mt-4">
+              <Link href="/projects/1/task-visualization">
+                <Button variant="outline" className="text-sm">
+                  Explore Visualization Tools
+                </Button>
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
       </section>
 
       {/* Key Benefits Section */}
