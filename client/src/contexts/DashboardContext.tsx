@@ -59,6 +59,10 @@ const defaultWidgets: WidgetConfig[] = [
     visible: true,
     config: {
       projectId: undefined,
+      displayMode: 'timeline',
+      sortBy: 'date',
+      sortOrder: 'asc',
+      colorScheme: 'default'
     }
   },
   {
@@ -70,7 +74,11 @@ const defaultWidgets: WidgetConfig[] = [
     visible: true,
     config: {
       projectId: undefined,
-      maxAlerts: 3
+      maxItems: 3,
+      alertThreshold: 14,
+      displayMode: 'cards',
+      sortBy: 'date',
+      sortOrder: 'asc'
     }
   },
   {
@@ -204,6 +212,15 @@ const availableWidgetTypes: WidgetConfig[] = [
     size: 'large',
     position: { x: 0, y: 0 },
     visible: true,
+    config: {
+      dataRange: 'month',
+      displayMode: 'chart',
+      showLabels: true,
+      showLegend: true,
+      colorScheme: 'blue',
+      sortBy: 'name',
+      sortOrder: 'asc'
+    },
   },
   {
     id: 'milestone-timeline',
@@ -214,6 +231,10 @@ const availableWidgetTypes: WidgetConfig[] = [
     visible: true,
     config: {
       projectId: undefined,
+      displayMode: 'timeline',
+      sortBy: 'date',
+      sortOrder: 'asc',
+      colorScheme: 'default'
     }
   },
   {
