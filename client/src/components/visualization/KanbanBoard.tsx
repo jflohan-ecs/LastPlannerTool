@@ -1,353 +1,186 @@
-import React, { useState } from 'react';
-import { 
-  Card, 
-  CardContent, 
-  CardHeader, 
-  CardTitle,
-  CardDescription,
-  CardFooter
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { 
-  AlertCircle,
-  Calendar,
-  ChevronDown,
-  CheckCircle2,
-  Clock,
-  PlayCircle,
-  PlusCircle,
-  User,
-  LucideIcon
-} from 'lucide-react';
-import { 
-  DndContext,
-  DragEndEvent, 
-  DragOverlay, 
-  DragStartEvent,
-  PointerSensor,
-  useSensor,
-  useSensors
-} from '@dnd-kit/core';
-import {
-  SortableContext,
-  arrayMove,
-  rectSortingStrategy
-} from '@dnd-kit/sortable';
-import { useSortable } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import { format } from 'date-fns';
-import { PullTask } from '@shared/schema';
-import { cn } from '@/lib/utils';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useState, useEffect } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { CalendarDays, Clock, UserCheck, ArrowUpRight } from 'lucide-react';
 
-interface Task extends PullTask {
-  order?: number;
+interface Task {
+  id: number;
+  name: string;
+  description: string | null;
+  status: string;
+  sessionId: number;
+  duration: number;
+  responsible: string | null;
+  plannedStart: Date | null;
+  plannedEnd: Date | null;
+  actualStart: Date | null;
+  actualEnd: Date | null;
+  discipline: string | null;
+  function: string | null;
+  order: number;
+  priority: number | null;
+  completionPercentage: number | null;
 }
 
 interface KanbanBoardProps {
   tasks: Task[];
-  onTaskClick?: (task: Task) => void;
-  onTaskUpdate?: (taskId: number, updatedData: Partial<Task>) => void;
-  onTaskMove?: (taskId: number, newStatus: string) => void;
+  onTaskUpdate: (task: Task) => void;
 }
 
-interface IKanbanColumn {
-  id: string;
-  title: string;
-  icon: LucideIcon;
-  tasks: Task[];
-  color: string;
-}
+export default function KanbanBoard({ tasks, onTaskUpdate }: KanbanBoardProps) {
+  const [columns, setColumns] = useState<{ [key: string]: Task[] }>({
+    not_started: [],
+    in_progress: [],
+    completed: [],
+    blocked: [],
+  });
 
-// Sortable task card component
-const SortableTaskCard = ({ 
-  task, 
-  onTaskClick 
-}: { 
-  task: Task, 
-  onTaskClick?: (task: Task) => void 
-}) => {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-  } = useSortable({ id: task.id.toString() });
-  
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
+  useEffect(() => {
+    const grouped = tasks.reduce((acc, task) => {
+      const status = task.status || 'not_started';
+      if (!acc[status]) acc[status] = [];
+      acc[status].push(task);
+      return acc;
+    }, {} as { [key: string]: Task[] });
+
+    // Sort each column by order
+    Object.keys(grouped).forEach(key => {
+      grouped[key].sort((a, b) => (a.order || 0) - (b.order || 0));
+    });
+
+    setColumns(grouped);
+  }, [tasks]);
+
+  const getColumnTitle = (key: string) => {
+    switch (key) {
+      case 'not_started': return 'Not Started';
+      case 'in_progress': return 'In Progress';
+      case 'completed': return 'Completed';
+      case 'blocked': return 'Blocked';
+      default: return key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+    }
   };
 
-  // Format the due date if available
-  const formattedDate = task.scheduledEndDate 
-    ? format(new Date(task.scheduledEndDate), 'dd MMM')
-    : null;
+  const getColumnColor = (key: string) => {
+    switch (key) {
+      case 'not_started': return 'bg-gray-100 border-gray-200';
+      case 'in_progress': return 'bg-blue-50 border-blue-200';
+      case 'completed': return 'bg-green-50 border-green-200';
+      case 'blocked': return 'bg-red-50 border-red-200';
+      default: return 'bg-gray-100 border-gray-200';
+    }
+  };
 
-  // Determine color and icon based on task priority or status
-  const getTradeColor = () => {
-    if (task.color) return `bg-[${task.color}]`;
-    return 'bg-gray-400';
+  const getStatusBadgeColor = (status: string) => {
+    switch (status) {
+      case 'not_started': return 'bg-gray-200 hover:bg-gray-300 text-gray-700';
+      case 'in_progress': return 'bg-blue-200 hover:bg-blue-300 text-blue-700';
+      case 'completed': return 'bg-green-200 hover:bg-green-300 text-green-700';
+      case 'blocked': return 'bg-red-200 hover:bg-red-300 text-red-700';
+      default: return 'bg-gray-200 hover:bg-gray-300 text-gray-700';
+    }
   };
 
   return (
-    <Card 
-      ref={setNodeRef} 
-      style={style}
-      className="mb-2 cursor-grab active:cursor-grabbing"
-      {...attributes}
-      {...listeners}
-      onClick={() => onTaskClick && onTaskClick(task)}
-    >
-      <CardContent className="p-3">
-        <div className="flex justify-between items-start mb-2">
-          <div className="font-medium truncate pr-2">{task.name}</div>
-          <Badge variant="outline" className={cn("text-[10px]", getTradeColor())}>
-            {task.discipline || (task.tradeId ? 'Trade' : '')}
-          </Badge>
-        </div>
-        
-        {task.description && (
-          <p className="text-xs text-muted-foreground line-clamp-2 mb-2">
-            {task.description}
-          </p>
-        )}
-        
-        <div className="flex justify-between items-center text-xs text-muted-foreground mt-2">
-          <div className="flex items-center">
-            <User className="h-3 w-3 mr-1" />
-            <span className="truncate">{task.responsible}</span>
-          </div>
-          
-          {formattedDate && (
-            <div className="flex items-center">
-              <Calendar className="h-3 w-3 mr-1" />
-              <span>{formattedDate}</span>
-            </div>
-          )}
-        </div>
-      </CardContent>
-    </Card>
-  );
-};
-
-// Kanban column component
-const KanbanColumn = ({ 
-  column, 
-  onTaskClick 
-}: { 
-  column: IKanbanColumn,
-  onTaskClick?: (task: Task) => void 
-}) => {
-  const Icon = column.icon;
-  
-  return (
-    <div className="flex flex-col h-full min-w-[280px] bg-muted/40 rounded-lg">
-      <div className={cn("px-3 py-2 font-medium flex items-center sticky top-0 z-10 rounded-t-lg", `bg-${column.color}-50 dark:bg-${column.color}-950/20`)}>
-        <Icon className={cn("h-4 w-4 mr-2", `text-${column.color}-500`)} />
-        <div className={cn(`text-${column.color}-700 dark:text-${column.color}-300`)}>
-          {column.title}
-        </div>
-        <Badge variant="outline" className="ml-2">
-          {column.tasks.length}
-        </Badge>
+    <div className="w-full h-full flex flex-col">
+      <div className="text-sm mb-2 text-muted-foreground">
+        This Kanban board shows tasks grouped by status, allowing for easy visualization of workflow and progress.
       </div>
       
-      <div className="flex-1 p-2 overflow-y-auto max-h-[calc(100vh-220px)]">
-        <SortableContext items={column.tasks.map(t => t.id.toString())} strategy={rectSortingStrategy}>
-          {column.tasks.map((task) => (
-            <SortableTaskCard 
-              key={task.id} 
-              task={task} 
-              onTaskClick={onTaskClick}
-            />
+      <div className="flex-1 overflow-x-auto">
+        <div className="flex h-full space-x-4 p-2">
+          {Object.keys(columns).map(columnKey => (
+            <div 
+              key={columnKey} 
+              className={`flex-1 min-w-[300px] rounded-md border ${getColumnColor(columnKey)} flex flex-col`}
+            >
+              <div className="p-3 border-b font-medium flex justify-between items-center">
+                <div>{getColumnTitle(columnKey)}</div>
+                <Badge className="ml-2">
+                  {columns[columnKey]?.length || 0}
+                </Badge>
+              </div>
+              
+              <div className="flex-1 p-2 overflow-y-auto">
+                {columns[columnKey]?.length > 0 ? (
+                  <div className="grid gap-2">
+                    {columns[columnKey].map(task => (
+                      <Card key={task.id} className="border shadow-sm">
+                        <CardHeader className="p-3 pb-2">
+                          <CardTitle className="text-sm flex justify-between">
+                            <span className="truncate mr-2">{task.name}</span>
+                            <Badge variant="outline" className={`text-xs ${getStatusBadgeColor(task.status)}`}>
+                              {getColumnTitle(task.status)}
+                            </Badge>
+                          </CardTitle>
+                        </CardHeader>
+                        <CardContent className="p-3 pt-0 text-xs text-muted-foreground space-y-2">
+                          {task.description && <p className="text-xs line-clamp-2">{task.description}</p>}
+                          
+                          <div className="flex flex-wrap gap-2">
+                            {task.function && (
+                              <Badge variant="outline" className="bg-gray-100 text-gray-800">
+                                {task.function}
+                              </Badge>
+                            )}
+                            
+                            {task.discipline && (
+                              <Badge variant="outline" className="bg-gray-100 text-gray-800">
+                                {task.discipline}
+                              </Badge>
+                            )}
+                          </div>
+                          
+                          <div className="grid grid-cols-2 gap-2">
+                            <div className="flex items-center text-xs">
+                              <Clock className="h-3 w-3 mr-1" />
+                              <span>{task.duration} days</span>
+                            </div>
+                            
+                            {task.responsible && (
+                              <div className="flex items-center text-xs">
+                                <UserCheck className="h-3 w-3 mr-1" />
+                                <span className="truncate">{task.responsible}</span>
+                              </div>
+                            )}
+                            
+                            {task.plannedStart && (
+                              <div className="flex items-center text-xs">
+                                <CalendarDays className="h-3 w-3 mr-1" />
+                                <span>{new Date(task.plannedStart).toLocaleDateString()}</span>
+                              </div>
+                            )}
+                            
+                            {task.completionPercentage !== null && (
+                              <div className="flex items-center text-xs">
+                                <ArrowUpRight className="h-3 w-3 mr-1" />
+                                <span>{task.completionPercentage}% complete</span>
+                              </div>
+                            )}
+                          </div>
+                          
+                          {task.completionPercentage !== null && (
+                            <div className="w-full bg-gray-200 rounded-full h-1.5">
+                              <div 
+                                className="bg-blue-600 h-1.5 rounded-full" 
+                                style={{ width: `${task.completionPercentage}%` }}
+                              />
+                            </div>
+                          )}
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex h-full items-center justify-center p-4 text-sm text-muted-foreground border border-dashed rounded-md">
+                    No tasks in this status
+                  </div>
+                )}
+              </div>
+            </div>
           ))}
-        </SortableContext>
+        </div>
       </div>
     </div>
   );
-};
-
-const KanbanBoard: React.FC<KanbanBoardProps> = ({ 
-  tasks, 
-  onTaskClick,
-  onTaskUpdate,
-  onTaskMove
-}) => {
-  const [activeTask, setActiveTask] = useState<Task | null>(null);
-  
-  // Group tasks by status
-  const columns: IKanbanColumn[] = [
-    {
-      id: 'not_started',
-      title: 'Not Started',
-      icon: Clock,
-      tasks: tasks.filter(task => task.status === 'not_started'),
-      color: 'gray'
-    },
-    {
-      id: 'in_progress',
-      title: 'In Progress',
-      icon: PlayCircle,
-      tasks: tasks.filter(task => task.status === 'in_progress'),
-      color: 'blue'
-    },
-    {
-      id: 'completed',
-      title: 'Completed',
-      icon: CheckCircle2,
-      tasks: tasks.filter(task => task.status === 'completed'),
-      color: 'green'
-    },
-    {
-      id: 'blocked',
-      title: 'Blocked',
-      icon: AlertCircle,
-      tasks: tasks.filter(task => task.status === 'blocked'),
-      color: 'red'
-    }
-  ];
-
-  // Configure DnD sensors
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 5,
-      },
-    })
-  );
-
-  // Handle drag start
-  const handleDragStart = (event: DragStartEvent) => {
-    const { active } = event;
-    const taskId = parseInt(active.id.toString());
-    const task = tasks.find(t => t.id === taskId);
-    if (task) {
-      setActiveTask(task);
-    }
-  };
-
-  // Handle drag end
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    
-    if (!over) return;
-    
-    // Find the column the task was dropped into
-    const targetColumn = columns.find(column => 
-      column.tasks.some(task => task.id.toString() === over.id) || column.id === over.id
-    );
-    
-    if (targetColumn) {
-      const taskId = parseInt(active.id.toString());
-      
-      // Update the task status based on the target column
-      if (onTaskMove) {
-        onTaskMove(taskId, targetColumn.id);
-      }
-    }
-    
-    setActiveTask(null);
-  };
-
-  // Filter options for tasks
-  const [filterDiscipline, setFilterDiscipline] = useState<string | null>(null);
-  
-  // Get unique disciplines for filter dropdown
-  const uniqueDisciplines = [...new Set(tasks
-    .filter(task => task.discipline)
-    .map(task => task.discipline))] as string[];
-
-  // Apply filters to tasks
-  const filteredTasks = filterDiscipline
-    ? tasks.filter(task => task.discipline === filterDiscipline)
-    : tasks;
-
-  // Update the columns with filtered tasks
-  const filteredColumns = columns.map(column => ({
-    ...column,
-    tasks: filteredTasks.filter(task => task.status === column.id)
-  }));
-
-  return (
-    <Card className="w-full h-full">
-      <CardHeader className="pb-2">
-        <div className="flex justify-between items-center">
-          <div>
-            <CardTitle>Kanban Board</CardTitle>
-            <CardDescription>
-              Track task status and workflow
-            </CardDescription>
-          </div>
-          
-          <div className="flex gap-2">
-            {uniqueDisciplines.length > 0 && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm">
-                    {filterDiscipline ? filterDiscipline.replace('_', ' ') : 'All Disciplines'}
-                    <ChevronDown className="ml-2 h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                  <DropdownMenuItem onClick={() => setFilterDiscipline(null)}>
-                    All Disciplines
-                  </DropdownMenuItem>
-                  {uniqueDisciplines.map(discipline => (
-                    <DropdownMenuItem 
-                      key={discipline} 
-                      onClick={() => setFilterDiscipline(discipline)}
-                    >
-                      {discipline.replace('_', ' ')}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-          </div>
-        </div>
-      </CardHeader>
-      
-      <CardContent className="p-3 overflow-hidden h-[calc(100%-80px)]">
-        <DndContext
-          sensors={sensors}
-          onDragStart={handleDragStart}
-          onDragEnd={handleDragEnd}
-        >
-          <div className="flex space-x-4 h-full overflow-x-auto pb-4">
-            {filteredColumns.map(column => (
-              <KanbanColumn
-                key={column.id}
-                column={column}
-                onTaskClick={onTaskClick}
-              />
-            ))}
-          </div>
-          
-          <DragOverlay>
-            {activeTask && (
-              <Card className="w-[260px] shadow-lg">
-                <CardContent className="p-3">
-                  <div className="font-medium">{activeTask.name}</div>
-                  {activeTask.description && (
-                    <p className="text-xs text-muted-foreground line-clamp-2 mt-1">
-                      {activeTask.description}
-                    </p>
-                  )}
-                </CardContent>
-              </Card>
-            )}
-          </DragOverlay>
-        </DndContext>
-      </CardContent>
-      
-      <CardFooter className="border-t py-2 text-xs text-muted-foreground">
-        Drag and drop tasks to change status
-      </CardFooter>
-    </Card>
-  );
-};
-
-export default KanbanBoard;
+}

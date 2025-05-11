@@ -1,461 +1,301 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { 
-  Card, 
-  CardContent, 
-  CardHeader, 
-  CardTitle,
-  CardDescription 
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { 
-  ZoomIn, 
-  ZoomOut,
-  LayoutGrid,
-  NetworkIcon
-} from 'lucide-react';
-import { PullTask, TaskPrerequisite } from '@shared/schema';
-import { cn } from '@/lib/utils';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-
-interface Task extends PullTask {
-  prerequisites?: TaskPrerequisite[];
-  successors?: TaskPrerequisite[];
-  x?: number;
-  y?: number;
-}
+import { useRef, useEffect } from 'react';
 
 interface NetworkDiagramProps {
-  tasks: Task[];
-  onTaskClick?: (task: Task) => void;
+  data: {
+    nodes: {
+      id: string;
+      label: string;
+      color?: string;
+      title?: string;
+      data?: Record<string, any>;
+    }[];
+    edges: {
+      id: string;
+      from: string;
+      to: string;
+      label?: string;
+      arrows?: string;
+    }[];
+  };
 }
 
-const NetworkDiagram: React.FC<NetworkDiagramProps> = ({ 
-  tasks, 
-  onTaskClick
-}) => {
-  const [zoom, setZoom] = useState(1);
+export default function NetworkDiagram({ data }: NetworkDiagramProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
-  const [isDragging, setIsDragging] = useState(false);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
-  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
-  const [autoLayout, setAutoLayout] = useState(true);
-
-  // Calculate positions using force-directed layout algorithm
-  useEffect(() => {
-    if (!containerRef.current || !autoLayout || tasks.length === 0) return;
-
-    // Initialize positions if not set
-    const tasksWithPositions = tasks.map((task, index) => {
-      if (task.x === undefined || task.y === undefined) {
-        // Arrange in a circle initially
-        const angle = (index / tasks.length) * 2 * Math.PI;
-        const radius = Math.min(dimensions.width, dimensions.height) * 0.35;
-        return {
-          ...task,
-          x: dimensions.width / 2 + radius * Math.cos(angle),
-          y: dimensions.height / 2 + radius * Math.sin(angle),
-          vx: 0,
-          vy: 0
-        };
-      }
-      return { ...task, vx: 0, vy: 0 };
-    });
-
-    // Simple force-directed layout simulation
-    const simulation = () => {
-      // Apply forces
-      tasksWithPositions.forEach(task => {
-        // Repulsive force (nodes push each other away)
-        tasksWithPositions.forEach(otherTask => {
-          if (task.id === otherTask.id) return;
-
-          const dx = task.x! - otherTask.x!;
-          const dy = task.y! - otherTask.y!;
-          const distance = Math.sqrt(dx * dx + dy * dy);
-          
-          if (distance === 0) return;
-
-          // Repulsive force inversely proportional to distance
-          const force = 1000 / (distance * distance);
-          const forceX = dx / distance * force;
-          const forceY = dy / distance * force;
-          
-          task.vx! += forceX;
-          task.vy! += forceY;
-        });
-
-        // Attractive force for connected nodes
-        task.prerequisites?.forEach(prereq => {
-          const prerequisiteTask = tasksWithPositions.find(t => t.id === prereq.prerequisiteId);
-          if (!prerequisiteTask) return;
-
-          const dx = prerequisiteTask.x! - task.x!;
-          const dy = prerequisiteTask.y! - task.y!;
-          const distance = Math.sqrt(dx * dx + dy * dy);
-          
-          if (distance === 0) return;
-
-          // Attractive force proportional to distance
-          const force = distance * 0.05;
-          const forceX = dx / distance * force;
-          const forceY = dy / distance * force;
-          
-          task.vx! += forceX;
-          task.vy! += forceY;
-        });
-
-        // Center gravity force
-        const centerX = dimensions.width / 2;
-        const centerY = dimensions.height / 2;
-        const dx = centerX - task.x!;
-        const dy = centerY - task.y!;
-        const distance = Math.sqrt(dx * dx + dy * dy);
-        
-        if (distance > 0) {
-          const gravityForce = distance * 0.01;
-          task.vx! += dx / distance * gravityForce;
-          task.vy! += dy / distance * gravityForce;
-        }
-      });
-
-      // Apply velocity with damping
-      tasksWithPositions.forEach(task => {
-        task.vx! *= 0.9; // Damping
-        task.vy! *= 0.9;
-        
-        task.x! += task.vx!;
-        task.y! += task.vy!;
-        
-        // Keep within bounds
-        task.x = Math.max(50, Math.min(dimensions.width - 50, task.x!));
-        task.y = Math.max(50, Math.min(dimensions.height - 50, task.y!));
-      });
-
-      // Update positions
-      setTasks([...tasksWithPositions]);
-    };
-
-    // Run a few iterations of the simulation
-    const iterations = 50; // Adjust as needed for performance vs. quality
-    for (let i = 0; i < iterations; i++) {
-      simulation();
-    }
-
-  }, [dimensions, autoLayout, tasks]);
   
-  // Initialize with the provided tasks
-  const [layoutTasks, setTasks] = useState<Task[]>(tasks);
-
-  // Update the tasks when props change
   useEffect(() => {
-    setTasks(tasks);
-  }, [tasks]);
-
-  // Update dimensions when container size changes
-  useEffect(() => {
+    renderBasicNetworkDiagram();
+  }, [data]);
+  
+  const renderBasicNetworkDiagram = () => {
     if (!containerRef.current) return;
     
-    const updateDimensions = () => {
-      if (containerRef.current) {
-        setDimensions({
-          width: containerRef.current.clientWidth,
-          height: containerRef.current.clientHeight
-        });
+    // Clear the container
+    containerRef.current.innerHTML = '';
+    
+    // Create the main container
+    const svgContainer = document.createElement('div');
+    svgContainer.style.width = '100%';
+    svgContainer.style.height = '100%';
+    svgContainer.style.overflow = 'auto';
+    svgContainer.style.position = 'relative';
+    
+    // If there are no nodes, show a message
+    if (data.nodes.length === 0) {
+      const emptyMessage = document.createElement('div');
+      emptyMessage.textContent = 'No tasks found for network diagram';
+      emptyMessage.style.position = 'absolute';
+      emptyMessage.style.top = '50%';
+      emptyMessage.style.left = '50%';
+      emptyMessage.style.transform = 'translate(-50%, -50%)';
+      emptyMessage.style.color = '#718096';
+      svgContainer.appendChild(emptyMessage);
+      containerRef.current.appendChild(svgContainer);
+      return;
+    }
+    
+    // Create SVG element
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', '100%');
+    svg.setAttribute('height', '100%');
+    svg.style.minWidth = '800px';
+    svg.style.minHeight = '600px';
+    
+    // Calculate positions for nodes in a hierarchical layout
+    const nodePositions = calculateNodePositions(data.nodes, data.edges);
+    
+    // Draw edges first so they are behind the nodes
+    data.edges.forEach(edge => {
+      const sourcePos = nodePositions[edge.from];
+      const targetPos = nodePositions[edge.to];
+      
+      if (sourcePos && targetPos) {
+        // Create path for the edge
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        
+        // Calculate path
+        const startX = sourcePos.x + 75; // Middle right of source node
+        const startY = sourcePos.y + 30; // Middle of source node
+        const endX = targetPos.x; // Middle left of target node
+        const endY = targetPos.y + 30; // Middle of target node
+        
+        // Define Bezier curve control points
+        const controlX1 = startX + 50;
+        const controlY1 = startY;
+        const controlX2 = endX - 50;
+        const controlY2 = endY;
+        
+        const dAttr = `M ${startX} ${startY} C ${controlX1} ${controlY1}, ${controlX2} ${controlY2}, ${endX} ${endY}`;
+        path.setAttribute('d', dAttr);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', '#ccc');
+        path.setAttribute('stroke-width', '2');
+        
+        // Add arrow for direction
+        if (edge.arrows === 'to' || !edge.arrows) {
+          const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+          marker.setAttribute('id', `arrowhead-${edge.id}`);
+          marker.setAttribute('markerWidth', '10');
+          marker.setAttribute('markerHeight', '7');
+          marker.setAttribute('refX', '10');
+          marker.setAttribute('refY', '3.5');
+          marker.setAttribute('orient', 'auto');
+          
+          const polygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+          polygon.setAttribute('points', '0 0, 10 3.5, 0 7');
+          polygon.setAttribute('fill', '#ccc');
+          
+          marker.appendChild(polygon);
+          svg.appendChild(marker);
+          
+          path.setAttribute('marker-end', `url(#arrowhead-${edge.id})`);
+        }
+        
+        // Add edge label if available
+        if (edge.label) {
+          const textElement = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          const midPointX = (startX + endX) / 2;
+          const midPointY = (startY + endY) / 2 - 10;
+          
+          textElement.setAttribute('x', midPointX.toString());
+          textElement.setAttribute('y', midPointY.toString());
+          textElement.setAttribute('text-anchor', 'middle');
+          textElement.setAttribute('fill', '#718096');
+          textElement.setAttribute('font-size', '10px');
+          textElement.textContent = edge.label;
+          
+          // Add background rectangle to make text more readable
+          const textBg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          textBg.setAttribute('fill', 'white');
+          textBg.setAttribute('fill-opacity', '0.8');
+          
+          // We need to append the text to get its dimensions first
+          svg.appendChild(textElement);
+          const textBBox = textElement.getBBox();
+          
+          textBg.setAttribute('x', (textBBox.x - 2).toString());
+          textBg.setAttribute('y', (textBBox.y - 2).toString());
+          textBg.setAttribute('width', (textBBox.width + 4).toString());
+          textBg.setAttribute('height', (textBBox.height + 4).toString());
+          
+          svg.insertBefore(textBg, textElement);
+        }
+        
+        svg.appendChild(path);
       }
-    };
-
-    updateDimensions();
-    
-    const observer = new ResizeObserver(updateDimensions);
-    observer.observe(containerRef.current);
-    
-    return () => {
-      if (containerRef.current) {
-        observer.unobserve(containerRef.current);
-      }
-    };
-  }, []);
-
-  // Mouse event handlers for panning
-  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    setIsDragging(true);
-    setDragStart({ x: e.clientX, y: e.clientY });
-  };
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!isDragging) return;
-    
-    const dx = e.clientX - dragStart.x;
-    const dy = e.clientY - dragStart.y;
-    
-    setOffset({
-      x: offset.x + dx,
-      y: offset.y + dy
     });
     
-    setDragStart({ x: e.clientX, y: e.clientY });
-  };
-
-  const handleMouseUp = () => {
-    setIsDragging(false);
-  };
-
-  // Draw connections between tasks
-  const renderConnections = () => {
-    const connections: JSX.Element[] = [];
-    
-    layoutTasks.forEach(task => {
-      if (!task.prerequisites) return;
-      
-      task.prerequisites.forEach(prereq => {
-        const prerequisiteTask = layoutTasks.find(t => t.id === prereq.prerequisiteId);
-        if (!prerequisiteTask || prerequisiteTask.x === undefined || prerequisiteTask.y === undefined) return;
+    // Draw nodes
+    data.nodes.forEach(node => {
+      const pos = nodePositions[node.id];
+      if (pos) {
+        // Create a group for the node
+        const nodeGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        nodeGroup.setAttribute('transform', `translate(${pos.x}, ${pos.y})`);
         
-        // Calculate start and end points
-        const startX = prerequisiteTask.x;
-        const startY = prerequisiteTask.y;
-        const endX = task.x!;
-        const endY = task.y!;
+        // Create the node shape (rectangle with rounded corners)
+        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        rect.setAttribute('width', '150');
+        rect.setAttribute('height', '60');
+        rect.setAttribute('rx', '5');
+        rect.setAttribute('ry', '5');
+        rect.setAttribute('fill', node.color || '#3b82f6');
+        rect.setAttribute('stroke', '#4B5563');
+        rect.setAttribute('stroke-width', '1');
         
-        // Calculate direction vector
-        const dx = endX - startX;
-        const dy = endY - startY;
-        const length = Math.sqrt(dx * dx + dy * dy);
+        // Create the node label
+        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        text.setAttribute('x', '75');
+        text.setAttribute('y', '25');
+        text.setAttribute('text-anchor', 'middle');
+        text.setAttribute('fill', 'white');
+        text.setAttribute('font-size', '12px');
+        text.setAttribute('font-weight', 'bold');
+        text.textContent = node.label;
         
-        // Normalize direction vector
-        const dirX = dx / length;
-        const dirY = dy / length;
-        
-        // Adjust start and end points to be on the edge of the nodes
-        const nodeRadius = 40;
-        const adjustedStartX = startX + dirX * nodeRadius;
-        const adjustedStartY = startY + dirY * nodeRadius;
-        const adjustedEndX = endX - dirX * nodeRadius;
-        const adjustedEndY = endY - dirY * nodeRadius;
-        
-        // Calculate arrow points
-        const arrowLength = 15;
-        const arrowWidth = 8;
-        const arrowAngle = Math.atan2(dy, dx);
-        const arrowPoint1X = adjustedEndX - arrowLength * Math.cos(arrowAngle - Math.PI/6);
-        const arrowPoint1Y = adjustedEndY - arrowLength * Math.sin(arrowAngle - Math.PI/6);
-        const arrowPoint2X = adjustedEndX - arrowLength * Math.cos(arrowAngle + Math.PI/6);
-        const arrowPoint2Y = adjustedEndY - arrowLength * Math.sin(arrowAngle + Math.PI/6);
-        
-        // Different line types based on relationship type
-        let strokeDasharray = '';
-        let relationshipLabel = '';
-        
-        if (prereq.relationshipType) {
-          switch (prereq.relationshipType) {
-            case 'finish_to_start':
-              strokeDasharray = '';
-              relationshipLabel = 'FS';
-              break;
-            case 'start_to_start':
-              strokeDasharray = '5,5';
-              relationshipLabel = 'SS';
-              break;
-            case 'finish_to_finish':
-              strokeDasharray = '10,3';
-              relationshipLabel = 'FF';
-              break;
-            case 'start_to_finish':
-              strokeDasharray = '2,2';
-              relationshipLabel = 'SF';
-              break;
-            default:
-              strokeDasharray = '';
-              relationshipLabel = '';
+        // Add second line with additional info if available
+        if (node.data) {
+          const extraInfo = [];
+          if (node.data.function) extraInfo.push(`Function: ${node.data.function}`);
+          if (node.data.duration) extraInfo.push(`Duration: ${node.data.duration}d`);
+          
+          if (extraInfo.length > 0) {
+            const subText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            subText.setAttribute('x', '75');
+            subText.setAttribute('y', '45');
+            subText.setAttribute('text-anchor', 'middle');
+            subText.setAttribute('fill', 'white');
+            subText.setAttribute('font-size', '10px');
+            subText.textContent = extraInfo.join(' | ');
+            nodeGroup.appendChild(subText);
           }
         }
         
-        // Add connection line and arrow
-        connections.push(
-          <g key={`${task.id}-${prereq.prerequisiteId}`}>
-            <line
-              x1={adjustedStartX}
-              y1={adjustedStartY}
-              x2={adjustedEndX}
-              y2={adjustedEndY}
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeDasharray={strokeDasharray}
-              className="text-muted-foreground"
-            />
-            <polygon
-              points={`${adjustedEndX},${adjustedEndY} ${arrowPoint1X},${arrowPoint1Y} ${arrowPoint2X},${arrowPoint2Y}`}
-              className="fill-muted-foreground"
-            />
-            {relationshipLabel && (
-              <text
-                x={(adjustedStartX + adjustedEndX) / 2}
-                y={(adjustedStartY + adjustedEndY) / 2 - 10}
-                className="text-xs font-medium fill-muted-foreground"
-                textAnchor="middle"
-              >
-                {relationshipLabel}
-              </text>
-            )}
-            {prereq.lagDays && prereq.lagDays > 0 && (
-              <text
-                x={(adjustedStartX + adjustedEndX) / 2}
-                y={(adjustedStartY + adjustedEndY) / 2 + 10}
-                className="text-xs fill-muted-foreground"
-                textAnchor="middle"
-              >
-                +{prereq.lagDays}d
-              </text>
-            )}
-          </g>
-        );
-      });
+        // Add all elements to the group
+        nodeGroup.appendChild(rect);
+        nodeGroup.appendChild(text);
+        
+        // Add title for hover
+        if (node.title) {
+          const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+          title.textContent = node.title;
+          nodeGroup.appendChild(title);
+        }
+        
+        svg.appendChild(nodeGroup);
+      }
     });
     
-    return connections;
+    svgContainer.appendChild(svg);
+    containerRef.current.appendChild(svgContainer);
   };
-
+  
+  // Function to calculate node positions in a hierarchical layout
+  const calculateNodePositions = (nodes: any[], edges: any[]) => {
+    const nodeMap: Record<string, { x: number; y: number, level: number }> = {};
+    
+    // Create a directed graph
+    const graph: Record<string, string[]> = {};
+    const incomingCount: Record<string, number> = {};
+    
+    // Initialize
+    nodes.forEach(node => {
+      graph[node.id] = [];
+      incomingCount[node.id] = 0;
+    });
+    
+    // Build the graph
+    edges.forEach(edge => {
+      const from = edge.from;
+      const to = edge.to;
+      
+      graph[from].push(to);
+      incomingCount[to] = (incomingCount[to] || 0) + 1;
+    });
+    
+    // Find sources (nodes with no incoming edges)
+    const sources = nodes
+      .map(node => node.id)
+      .filter(id => incomingCount[id] === 0);
+    
+    // Topological sort to determine levels
+    let currentLevel = 0;
+    let currentSources = [...sources];
+    
+    while (currentSources.length > 0) {
+      const nextSources: string[] = [];
+      
+      currentSources.forEach(nodeId => {
+        nodeMap[nodeId] = { x: 0, y: 0, level: currentLevel };
+        
+        graph[nodeId].forEach(childId => {
+          incomingCount[childId]--;
+          if (incomingCount[childId] === 0) {
+            nextSources.push(childId);
+          }
+        });
+      });
+      
+      currentSources = nextSources;
+      currentLevel++;
+    }
+    
+    // Handle nodes not reached during topological sort (cycles)
+    nodes.forEach(node => {
+      if (!nodeMap[node.id]) {
+        nodeMap[node.id] = { x: 0, y: 0, level: 0 };
+      }
+    });
+    
+    // Calculate x positions based on level
+    const levelCounts: Record<number, number> = {};
+    
+    // Count nodes at each level
+    Object.values(nodeMap).forEach(node => {
+      levelCounts[node.level] = (levelCounts[node.level] || 0) + 1;
+    });
+    
+    // Calculate y positions by assigning sequential positions at each level
+    const levelPositions: Record<number, number> = {};
+    
+    nodes.forEach(node => {
+      const level = nodeMap[node.id].level;
+      const position = levelPositions[level] || 0;
+      
+      nodeMap[node.id].x = level * 250 + 50;
+      nodeMap[node.id].y = position * 100 + 50;
+      
+      levelPositions[level] = position + 1;
+    });
+    
+    return nodeMap;
+  };
+  
   return (
-    <Card className="w-full h-full overflow-hidden">
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <div>
-          <CardTitle>Network Diagram</CardTitle>
-          <CardDescription>
-            Task dependencies and relationships
-          </CardDescription>
-        </div>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => setZoom(Math.max(0.5, zoom - 0.1))}
-            disabled={zoom <= 0.5}
-          >
-            <ZoomOut className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => setZoom(Math.min(2, zoom + 0.1))}
-            disabled={zoom >= 2}
-          >
-            <ZoomIn className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => {
-              setAutoLayout(!autoLayout);
-              if (!autoLayout) {
-                // Reset positions when re-enabling auto-layout
-                setTasks(tasks.map(task => ({ ...task, x: undefined, y: undefined })));
-              }
-            }}
-          >
-            <LayoutGrid className="h-4 w-4" />
-          </Button>
-        </div>
-      </CardHeader>
-      <CardContent 
-        className="p-0 h-[calc(100%-60px)] bg-gray-50 dark:bg-slate-950/50 relative overflow-hidden"
-        onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseUp}
-        ref={containerRef}
-      >
-        <div
-          className="absolute"
-          style={{ 
-            transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})`,
-            transformOrigin: 'center',
-            width: '100%',
-            height: '100%'
-          }}
-        >
-          <svg width="100%" height="100%">
-            {/* Draw connections between nodes */}
-            {renderConnections()}
-          </svg>
-          
-          {/* Draw nodes */}
-          {layoutTasks.map((task) => {
-            if (task.x === undefined || task.y === undefined) return null;
-            
-            // Determine color based on status or use task color if present
-            let statusColor = '';
-            switch (task.status) {
-              case 'not_started':
-                statusColor = 'bg-gray-300 border-gray-400';
-                break;
-              case 'in_progress':
-                statusColor = 'bg-blue-400 border-blue-500';
-                break;
-              case 'completed':
-                statusColor = 'bg-green-400 border-green-500';
-                break;
-              case 'blocked':
-                statusColor = 'bg-red-400 border-red-500';
-                break;
-              default:
-                statusColor = 'bg-gray-300 border-gray-400';
-            }
-            
-            const color = task.color 
-              ? `bg-[${task.color}] border-[${task.color}]` 
-              : statusColor;
-            
-            return (
-              <TooltipProvider key={task.id}>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <div
-                      className={cn(
-                        "absolute rounded-lg border-2 shadow-md flex flex-col items-center justify-center cursor-pointer text-center",
-                        color
-                      )}
-                      style={{
-                        left: task.x - 40,
-                        top: task.y - 40,
-                        width: 80,
-                        height: 80,
-                      }}
-                      onClick={() => onTaskClick && onTaskClick(task)}
-                    >
-                      <div className="font-medium text-xs text-background truncate px-1 w-full">
-                        {task.name}
-                      </div>
-                      <div className="text-[10px] text-background opacity-80">
-                        {task.discipline && task.discipline.split('_').join(' ')}
-                      </div>
-                    </div>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <div className="font-medium">{task.name}</div>
-                    <div className="text-xs">Status: {task.status.replace('_', ' ')}</div>
-                    {task.discipline && (
-                      <div className="text-xs">Discipline: {task.discipline.replace('_', ' ')}</div>
-                    )}
-                    {task.function && (
-                      <div className="text-xs">Function: {task.function}</div>
-                    )}
-                    <div className="text-xs">Assigned: {task.responsible}</div>
-                    <div className="text-xs">
-                      Dependencies: {task.prerequisites?.length || 0}
-                    </div>
-                    <div className="text-xs">
-                      Successors: {task.successors?.length || 0}
-                    </div>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            );
-          })}
-        </div>
-      </CardContent>
-    </Card>
+    <div className="w-full h-full">
+      <div className="text-sm mb-2 text-muted-foreground">
+        This network diagram shows task dependencies and relationships, highlighting the flow between activities and critical links.
+      </div>
+      <div className="bg-white rounded-md w-full h-[calc(100%-30px)]" ref={containerRef}></div>
+    </div>
   );
-};
-
-export default NetworkDiagram;
+}
