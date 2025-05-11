@@ -130,7 +130,7 @@ export default function CommitmentsCalendar() {
       <div className="flex justify-between items-center">
         <div className="flex items-center">
           <CalendarDays className="h-5 w-5 text-blue-500 mr-2" />
-          <h3 className="text-sm font-medium">Week of {formatWeekRange(weekStart, weekEnd)}</h3>
+          <h3 className="text-sm font-medium">Week of {formatWeekRange(weekStart)}</h3>
         </div>
         <div className="flex space-x-1">
           <button 
