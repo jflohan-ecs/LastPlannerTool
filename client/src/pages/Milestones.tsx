@@ -207,6 +207,162 @@ export default function Milestones() {
       priority: 1
     }
   });
+  
+  // Batch milestone creation mutation
+  const batchCreateMutation = useMutation({
+    mutationFn: (milestones: MilestoneFormValues[]) => 
+      Promise.all(milestones.map(milestone => 
+        apiRequest('POST', '/api/milestones', milestone)
+      )),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/projects', parseInt(projectId), 'milestones'] });
+      toast({
+        title: "Success",
+        description: "Milestones have been imported successfully",
+      });
+      setIsImportDialogOpen(false);
+      setIsBatchAddDialogOpen(false);
+      setImportedData([]);
+      setImportErrors([]);
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to import milestones",
+        variant: "destructive",
+      });
+    }
+  });
+  
+  // Handle file upload for imports
+  const handleFileUpload = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    
+    setImportErrors([]);
+    
+    if (importType === 'excel') {
+      // Handle Excel file
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = e.target?.result;
+          const workbook = XLSX.read(data, { type: 'binary' });
+          const sheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[sheetName];
+          const jsonData = XLSX.utils.sheet_to_json(worksheet);
+          
+          processImportedData(jsonData);
+        } catch (error) {
+          setImportErrors(['Failed to parse Excel file. Please check the format.']);
+        }
+      };
+      reader.readAsBinaryString(file);
+    } else {
+      // Handle CSV file
+      Papa.parse(file, {
+        header: true,
+        complete: (results) => {
+          if (results.errors.length > 0) {
+            setImportErrors(results.errors.map(err => `Line ${err.row}: ${err.message}`));
+            return;
+          }
+          processImportedData(results.data);
+        },
+        error: (error) => {
+          setImportErrors(['Failed to parse CSV file. Please check the format.']);
+        }
+      });
+    }
+  };
+  
+  // Process the imported data
+  const processImportedData = (data: any[]) => {
+    if (!data.length) {
+      setImportErrors(['No data found in the file.']);
+      return;
+    }
+    
+    const errors: string[] = [];
+    const processedData = data.map((row, index) => {
+      try {
+        // Convert date strings to date objects
+        let date = new Date();
+        if (row.date) {
+          try {
+            // Try different date formats
+            if (typeof row.date === 'string') {
+              date = parse(row.date, 'yyyy-MM-dd', new Date());
+            } else if (typeof row.date === 'number') {
+              // Excel date serial number
+              date = new Date(Math.floor((row.date - 25569) * 86400 * 1000));
+            }
+          } catch (e) {
+            errors.push(`Row ${index + 1}: Invalid date format`);
+          }
+        }
+        
+        // Validate status
+        const status = row.status?.toLowerCase() || 'planned';
+        const validStatuses = ['planned', 'in_progress', 'completed', 'delayed', 'at_risk'];
+        if (!validStatuses.includes(status)) {
+          errors.push(`Row ${index + 1}: Invalid status "${row.status}"`);
+        }
+        
+        return {
+          name: row.name || `Milestone ${index + 1}`,
+          projectId: parseInt(projectId),
+          date,
+          status: validStatuses.includes(status) ? status : 'planned',
+          description: row.description || '',
+          color: row.color || '#4299e1',
+          priority: parseInt(row.priority) || 1
+        };
+      } catch (e) {
+        errors.push(`Row ${index + 1}: Error processing data`);
+        return null;
+      }
+    }).filter(Boolean);
+    
+    setImportedData(processedData);
+    setImportErrors(errors);
+  };
+  
+  // Generate a template for Excel/CSV downloads
+  const generateTemplate = () => {
+    const template = [
+      {
+        name: 'Foundation Complete',
+        date: format(new Date(), 'yyyy-MM-dd'),
+        status: 'planned',
+        description: 'Completion of foundation work',
+        priority: 1
+      },
+      {
+        name: 'Structure Complete',
+        date: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), 'yyyy-MM-dd'),
+        status: 'planned',
+        description: 'Completion of structural elements',
+        priority: 2
+      }
+    ];
+    
+    if (importType === 'excel') {
+      const ws = XLSX.utils.json_to_sheet(template);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Milestones');
+      XLSX.writeFile(wb, 'milestone_template.xlsx');
+    } else {
+      const csv = Papa.unparse(template);
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.setAttribute('download', 'milestone_template.csv');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  };
 
   // Set up edit form when a milestone is selected
   useEffect(() => {
@@ -272,9 +428,21 @@ export default function Milestones() {
             {project ? `Project: ${project.name}` : 'Loading project...'}
           </p>
         </div>
-        <Button onClick={() => setIsAddDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" /> Add Milestone
-        </Button>
+        <div className="flex space-x-2">
+          <Button 
+            variant="outline" 
+            onClick={() => setIsImportDialogOpen(true)}>
+            <Upload className="mr-2 h-4 w-4" /> Import
+          </Button>
+          <Button 
+            variant="outline" 
+            onClick={() => setIsBatchAddDialogOpen(true)}>
+            <FileSpreadsheet className="mr-2 h-4 w-4" /> Batch Entry
+          </Button>
+          <Button onClick={() => setIsAddDialogOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" /> Add Milestone
+          </Button>
+        </div>
       </div>
 
       <Card>
@@ -709,6 +877,385 @@ export default function Milestones() {
               disabled={deleteMutation.isPending}
             >
               {deleteMutation.isPending ? "Deleting..." : "Delete Milestone"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Import Milestones Dialog */}
+      <Dialog open={isImportDialogOpen} onOpenChange={setIsImportDialogOpen}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>Import Milestones</DialogTitle>
+            <DialogDescription>
+              Import milestones from Excel or CSV files. Download a template to get started.
+            </DialogDescription>
+          </DialogHeader>
+
+          <Tabs defaultValue="excel" onValueChange={(value) => setImportType(value as 'excel' | 'csv')}>
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="excel">Excel (.xlsx)</TabsTrigger>
+              <TabsTrigger value="csv">CSV</TabsTrigger>
+            </TabsList>
+            <TabsContent value="excel" className="space-y-4">
+              <div className="py-2 space-y-4">
+                <div className="flex justify-between">
+                  <Label htmlFor="excel-file">Upload Excel File</Label>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={generateTemplate}
+                  >
+                    <Download className="mr-2 h-4 w-4" /> Download Template
+                  </Button>
+                </div>
+                <Input
+                  id="excel-file"
+                  type="file"
+                  accept=".xlsx, .xls"
+                  onChange={handleFileUpload}
+                  ref={fileInputRef}
+                  className="cursor-pointer"
+                />
+              </div>
+            </TabsContent>
+            <TabsContent value="csv" className="space-y-4">
+              <div className="py-2 space-y-4">
+                <div className="flex justify-between">
+                  <Label htmlFor="csv-file">Upload CSV File</Label>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={generateTemplate}
+                  >
+                    <Download className="mr-2 h-4 w-4" /> Download Template
+                  </Button>
+                </div>
+                <Input
+                  id="csv-file"
+                  type="file"
+                  accept=".csv"
+                  onChange={handleFileUpload}
+                  ref={fileInputRef}
+                  className="cursor-pointer"
+                />
+              </div>
+            </TabsContent>
+          </Tabs>
+
+          {importErrors.length > 0 && (
+            <Alert variant="destructive" className="mt-4">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Import Errors</AlertTitle>
+              <AlertDescription>
+                <ul className="list-disc pl-5 text-sm">
+                  {importErrors.map((error, index) => (
+                    <li key={index}>{error}</li>
+                  ))}
+                </ul>
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {importedData.length > 0 && (
+            <div className="py-2">
+              <h4 className="text-sm font-medium mb-2">Preview ({importedData.length} milestones)</h4>
+              <div className="max-h-40 overflow-y-auto border rounded-md">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {importedData.map((milestone, index) => (
+                      <TableRow key={index}>
+                        <TableCell className="py-1">{milestone.name}</TableCell>
+                        <TableCell className="py-1">{format(new Date(milestone.date), 'PPP')}</TableCell>
+                        <TableCell className="py-1">
+                          <MilestoneStatusBadge status={milestone.status} />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => {
+              setIsImportDialogOpen(false);
+              setImportedData([]);
+              setImportErrors([]);
+              if (fileInputRef.current) fileInputRef.current.value = '';
+            }}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => batchCreateMutation.mutate(importedData)}
+              disabled={importedData.length === 0 || batchCreateMutation.isPending}
+            >
+              {batchCreateMutation.isPending ? "Importing..." : `Import ${importedData.length} Milestones`}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Batch Entry Dialog */}
+      <Dialog open={isBatchAddDialogOpen} onOpenChange={setIsBatchAddDialogOpen}>
+        <DialogContent className="sm:max-w-[700px]">
+          <DialogHeader>
+            <DialogTitle>Batch Milestone Entry</DialogTitle>
+            <DialogDescription>
+              Add multiple milestones at once with this simple grid interface.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="border rounded-md overflow-hidden">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-1/4">Name</TableHead>
+                    <TableHead className="w-1/4">Date</TableHead>
+                    <TableHead className="w-1/4">Status</TableHead>
+                    <TableHead className="w-1/4">Description</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {importedData.length === 0 ? (
+                    // Initial empty row
+                    Array.from({ length: 5 }).map((_, index) => (
+                      <TableRow key={index}>
+                        <TableCell>
+                          <Input placeholder="Milestone name" 
+                            onChange={(e) => {
+                              const newData = [...importedData];
+                              if (!newData[index]) {
+                                newData[index] = {
+                                  name: '',
+                                  projectId: parseInt(projectId),
+                                  date: new Date(),
+                                  status: 'planned',
+                                  description: '',
+                                  priority: 1
+                                };
+                              }
+                              newData[index].name = e.target.value;
+                              setImportedData(newData);
+                            }}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <Button variant="outline" className="w-full justify-start text-left font-normal">
+                                {format(new Date(), 'PPP')}
+                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                              <Calendar
+                                mode="single"
+                                selected={new Date()}
+                                onSelect={(date) => {
+                                  if (date) {
+                                    const newData = [...importedData];
+                                    if (!newData[index]) {
+                                      newData[index] = {
+                                        name: '',
+                                        projectId: parseInt(projectId),
+                                        date: new Date(),
+                                        status: 'planned',
+                                        description: '',
+                                        priority: 1
+                                      };
+                                    }
+                                    newData[index].date = date;
+                                    setImportedData(newData);
+                                  }
+                                }}
+                                initialFocus
+                              />
+                            </PopoverContent>
+                          </Popover>
+                        </TableCell>
+                        <TableCell>
+                          <Select
+                            onValueChange={(value) => {
+                              const newData = [...importedData];
+                              if (!newData[index]) {
+                                newData[index] = {
+                                  name: '',
+                                  projectId: parseInt(projectId),
+                                  date: new Date(),
+                                  status: 'planned',
+                                  description: '',
+                                  priority: 1
+                                };
+                              }
+                              newData[index].status = value;
+                              setImportedData(newData);
+                            }}
+                            defaultValue="planned"
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="planned">Planned</SelectItem>
+                              <SelectItem value="in_progress">In Progress</SelectItem>
+                              <SelectItem value="completed">Completed</SelectItem>
+                              <SelectItem value="delayed">Delayed</SelectItem>
+                              <SelectItem value="at_risk">At Risk</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </TableCell>
+                        <TableCell>
+                          <Input placeholder="Description" 
+                            onChange={(e) => {
+                              const newData = [...importedData];
+                              if (!newData[index]) {
+                                newData[index] = {
+                                  name: '',
+                                  projectId: parseInt(projectId),
+                                  date: new Date(),
+                                  status: 'planned',
+                                  description: '',
+                                  priority: 1
+                                };
+                              }
+                              newData[index].description = e.target.value;
+                              setImportedData(newData);
+                            }}
+                          />
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                    // Show existing data rows
+                    importedData.map((milestone, index) => (
+                      <TableRow key={index}>
+                        <TableCell>
+                          <Input 
+                            placeholder="Milestone name" 
+                            value={milestone.name}
+                            onChange={(e) => {
+                              const newData = [...importedData];
+                              newData[index].name = e.target.value;
+                              setImportedData(newData);
+                            }}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <Button variant="outline" className="w-full justify-start text-left font-normal">
+                                {format(new Date(milestone.date), 'PPP')}
+                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                              <Calendar
+                                mode="single"
+                                selected={new Date(milestone.date)}
+                                onSelect={(date) => {
+                                  if (date) {
+                                    const newData = [...importedData];
+                                    newData[index].date = date;
+                                    setImportedData(newData);
+                                  }
+                                }}
+                                initialFocus
+                              />
+                            </PopoverContent>
+                          </Popover>
+                        </TableCell>
+                        <TableCell>
+                          <Select
+                            value={milestone.status}
+                            onValueChange={(value) => {
+                              const newData = [...importedData];
+                              newData[index].status = value;
+                              setImportedData(newData);
+                            }}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="planned">Planned</SelectItem>
+                              <SelectItem value="in_progress">In Progress</SelectItem>
+                              <SelectItem value="completed">Completed</SelectItem>
+                              <SelectItem value="delayed">Delayed</SelectItem>
+                              <SelectItem value="at_risk">At Risk</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </TableCell>
+                        <TableCell>
+                          <Input 
+                            placeholder="Description" 
+                            value={milestone.description || ''}
+                            onChange={(e) => {
+                              const newData = [...importedData];
+                              newData[index].description = e.target.value;
+                              setImportedData(newData);
+                            }}
+                          />
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+
+            <div className="flex justify-end space-x-2">
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => {
+                  setImportedData([...importedData, {
+                    name: '',
+                    projectId: parseInt(projectId),
+                    date: new Date(),
+                    status: 'planned',
+                    description: '',
+                    priority: 1
+                  }]);
+                }}
+              >
+                <Plus className="h-4 w-4 mr-1" /> Add Row
+              </Button>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => {
+              setIsBatchAddDialogOpen(false);
+              setImportedData([]);
+            }}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                const validData = importedData.filter(item => item.name?.trim() !== '');
+                if (validData.length > 0) {
+                  batchCreateMutation.mutate(validData);
+                } else {
+                  toast({
+                    title: "Validation Error",
+                    description: "Please provide at least one milestone with a name",
+                    variant: "destructive",
+                  });
+                }
+              }}
+              disabled={batchCreateMutation.isPending}
+            >
+              {batchCreateMutation.isPending ? "Saving..." : "Save Milestones"}
             </Button>
           </DialogFooter>
         </DialogContent>
