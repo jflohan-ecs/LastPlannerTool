@@ -1,361 +1,226 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import { useParams, Link } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useParams } from 'wouter';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { GanttChart, NetworkDiagram, KanbanBoard } from '@/components/visualization';
-import { useToast } from '@/hooks/use-toast';
-import { PullTask, TaskPrerequisite, pullTaskStatusEnum, taskRelationshipTypeEnum, taskDisciplineEnum } from '@shared/schema';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { apiRequest } from '@/lib/queryClient';
-import PageHeader from '@/components/layout/PageHeader';
-import { ArrowLeftCircle, Eye, FileText, List, Maximize2 } from 'lucide-react';
-import { format, addDays, parseISO } from 'date-fns';
-import Layout from '@/components/layout/Layout';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import GanttChart from '@/components/visualization/GanttChart';
+import NetworkDiagram from '@/components/visualization/NetworkDiagram';
+import KanbanBoard from '@/components/visualization/KanbanBoard';
+import { ArrowLeft, Calendar, Network, Columns } from 'lucide-react';
 
-interface TaskWithRelations extends PullTask {
-  prerequisites?: TaskPrerequisite[];
-  successors?: TaskPrerequisite[];
-}
+export default function TaskVisualizationPage() {
+  const { sessionId } = useParams<{ sessionId: string }>();
+  const [activeTab, setActiveTab] = useState('gantt');
 
-const TaskVisualizationPage: React.FC = () => {
-  const { projectId, sessionId } = useParams<{ projectId: string, sessionId: string }>();
-  const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState<string>('gantt');
-  const [selectedTask, setSelectedTask] = useState<TaskWithRelations | null>(null);
-  const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-
-  // Fetch pull session details
-  const { data: session, isLoading: isSessionLoading } = useQuery({
-    queryKey: ['/api/pull-sessions', sessionId],
-    queryFn: async () => {
-      try {
-        if (!sessionId) return null;
-        const response = await fetch(`/api/pull-sessions/${sessionId}`);
-        if (!response.ok) throw new Error('Failed to fetch session');
-        return await response.json();
-      } catch (error) {
-        console.error('Error fetching session:', error);
-        toast({
-          title: 'Error',
-          description: 'Failed to load pull session details',
-          variant: 'destructive',
-        });
-        return null;
-      }
-    },
+  // Fetch session details
+  const { data: session, isLoading: isLoadingSession } = useQuery({
+    queryKey: ['/api/pull-sessions', parseInt(sessionId)],
+    queryFn: () => apiRequest('GET', `/api/pull-sessions/${sessionId}`).then(res => res.json()),
     enabled: !!sessionId
   });
 
   // Fetch tasks for the session
-  const { data: tasks, isLoading: isTasksLoading, refetch: refetchTasks } = useQuery({
-    queryKey: ['/api/pull-tasks', sessionId],
-    queryFn: async () => {
-      try {
-        if (!sessionId) return [];
-        const response = await fetch(`/api/pull-sessions/${sessionId}/tasks`);
-        if (!response.ok) throw new Error('Failed to fetch tasks');
-        return await response.json();
-      } catch (error) {
-        console.error('Error fetching tasks:', error);
-        toast({
-          title: 'Error',
-          description: 'Failed to load tasks',
-          variant: 'destructive',
-        });
-        return [];
-      }
-    },
+  const { data: tasks, isLoading: isLoadingTasks } = useQuery({
+    queryKey: ['/api/pull-sessions', parseInt(sessionId), 'tasks'],
+    queryFn: () => apiRequest('GET', `/api/pull-sessions/${sessionId}/tasks`).then(res => res.json()),
     enabled: !!sessionId
   });
 
-  // Fetch task prerequisites (dependencies)
-  const { data: prerequisites, isLoading: isPrerequisitesLoading } = useQuery({
-    queryKey: ['/api/task-prerequisites', sessionId],
-    queryFn: async () => {
-      try {
-        if (!sessionId) return [];
-        const response = await fetch(`/api/pull-sessions/${sessionId}/task-prerequisites`);
-        if (!response.ok) throw new Error('Failed to fetch prerequisites');
-        return await response.json();
-      } catch (error) {
-        console.error('Error fetching prerequisites:', error);
-        toast({
-          title: 'Error',
-          description: 'Failed to load task dependencies',
-          variant: 'destructive',
-        });
-        return [];
-      }
-    },
-    enabled: !!sessionId && !!tasks
+  // Fetch prerequisites for the session (task dependencies)
+  const { data: prerequisites, isLoading: isLoadingPrerequisites } = useQuery({
+    queryKey: ['/api/pull-sessions', parseInt(sessionId), 'task-prerequisites'],
+    queryFn: () => apiRequest('GET', `/api/pull-sessions/${sessionId}/task-prerequisites`).then(res => res.json()),
+    enabled: !!sessionId
   });
 
-  // Combine tasks with their prerequisites and successors
-  const tasksWithRelations: TaskWithRelations[] = tasks?.map((task: PullTask) => {
+  // Prepare data for visualizations
+  const prepareGanttData = () => {
+    if (!tasks || !prerequisites) return { tasks: [], links: [] };
+    
     return {
-      ...task,
-      prerequisites: prerequisites?.filter((p: TaskPrerequisite) => p.taskId === task.id) || [],
-      successors: prerequisites?.filter((p: TaskPrerequisite) => p.prerequisiteId === task.id) || []
+      tasks: tasks.map((task: any) => ({
+        id: task.id,
+        text: task.name,
+        start_date: new Date(task.plannedStart || new Date()),
+        duration: task.duration || 1,
+        progress: task.completionPercentage ? task.completionPercentage / 100 : 0,
+        type: "task",
+        parent: 0,
+        color: getStatusColor(task.status),
+        responsible: task.responsible || '',
+        discipline: task.discipline || '',
+        function: task.function || '',
+        priority: task.priority || 0
+      })),
+      links: prerequisites.map((link: any) => ({
+        id: `${link.taskId}-${link.prerequisiteId}`,
+        source: link.prerequisiteId,
+        target: link.taskId,
+        type: getRelationshipType(link.relationshipType),
+        lag: link.lagDays || 0
+      }))
     };
-  }) || [];
-
-  // Handle task click
-  const handleTaskClick = (task: TaskWithRelations) => {
-    setSelectedTask(task);
-    setIsTaskModalOpen(true);
   };
 
-  // Handle task status update
-  const handleTaskStatusUpdate = async (taskId: number, newStatus: string) => {
-    try {
-      await apiRequest(`/api/pull-tasks/${taskId}`, 'PATCH', { 
-        status: newStatus 
-      });
-      toast({
-        title: 'Success',
-        description: 'Task status updated',
-      });
-      refetchTasks();
-    } catch (error) {
-      console.error('Error updating task:', error);
-      toast({
-        title: 'Error',
-        description: 'Failed to update task status',
-        variant: 'destructive',
-      });
+  const prepareNetworkData = () => {
+    if (!tasks || !prerequisites) return { nodes: [], edges: [] };
+    
+    return {
+      nodes: tasks.map((task: any) => ({
+        id: task.id.toString(),
+        label: task.name,
+        color: getStatusColor(task.status),
+        title: `${task.name} (${task.status})`,
+        data: {
+          duration: task.duration || 1,
+          function: task.function || '',
+          discipline: task.discipline || '',
+          responsible: task.responsible || '',
+          description: task.description || '',
+        }
+      })),
+      edges: prerequisites.map((link: any) => ({
+        id: `${link.prerequisiteId}-${link.taskId}`,
+        from: link.prerequisiteId.toString(),
+        to: link.taskId.toString(),
+        label: getLinkLabel(link.relationshipType, link.lagDays),
+        arrows: "to"
+      }))
+    };
+  };
+
+  // Helper functions
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'not_started': return '#9ca3af'; // Gray
+      case 'in_progress': return '#3b82f6'; // Blue
+      case 'completed': return '#22c55e';   // Green
+      case 'blocked': return '#ef4444';     // Red
+      default: return '#9ca3af';
     }
   };
 
-  // Toggle fullscreen
-  const toggleFullscreen = () => {
-    setIsFullscreen(!isFullscreen);
+  const getRelationshipType = (type: string) => {
+    switch (type) {
+      case 'finish_to_start': return 0;  // Finish to Start
+      case 'start_to_start': return 1;   // Start to Start
+      case 'finish_to_finish': return 2; // Finish to Finish
+      case 'start_to_finish': return 3;  // Start to Finish
+      default: return 0;
+    }
+  };
+
+  const getLinkLabel = (type: string, lagDays: number) => {
+    let baseLabel = '';
+    switch (type) {
+      case 'finish_to_start': baseLabel = 'FS'; break;
+      case 'start_to_start': baseLabel = 'SS'; break;
+      case 'finish_to_finish': baseLabel = 'FF'; break;
+      case 'start_to_finish': baseLabel = 'SF'; break;
+      default: baseLabel = 'FS';
+    }
+    
+    return lagDays ? `${baseLabel}+${lagDays}d` : baseLabel;
   };
 
   // Loading state
-  const isLoading = isSessionLoading || isTasksLoading || isPrerequisitesLoading;
-
-  if (isLoading) {
+  if (isLoadingSession || isLoadingTasks || isLoadingPrerequisites) {
     return (
-      <Layout>
-        <div className="container py-6">
-          <Skeleton className="h-[50px] w-full mb-4" />
-          <Skeleton className="h-[500px] w-full" />
+      <div className="container mx-auto py-10">
+        <div className="text-center">
+          <div className="text-2xl font-semibold mb-2">Loading visualization data...</div>
+          <div className="text-muted-foreground">Please wait while we prepare your task visualizations.</div>
         </div>
-      </Layout>
+      </div>
     );
   }
 
   return (
-    <Layout>
-      <div className={cn(
-        "container transition-all duration-300",
-        isFullscreen ? "p-0 max-w-full" : "py-6"
-      )}>
-        <PageHeader
-          title={session?.name || 'Task Visualization'}
-          description={`View and manage tasks in different visualization formats`}
-          actions={
-            <div className="flex gap-2">
-              <Button variant="outline" asChild>
-                <a href={`/projects/${projectId}/pull-planning/${sessionId}`}>
-                  <ArrowLeftCircle className="mr-2 h-4 w-4" />
-                  Back to Pull Session
-                </a>
-              </Button>
-              <Button variant="outline" onClick={toggleFullscreen}>
-                <Maximize2 className="h-4 w-4" />
-              </Button>
-            </div>
-          }
-        />
-
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-6">
-          <TabsList className="mb-4">
-            <TabsTrigger value="gantt">
-              <List className="mr-2 h-4 w-4" />
-              Gantt Chart
-            </TabsTrigger>
-            <TabsTrigger value="network">
-              <Eye className="mr-2 h-4 w-4" />
-              Network Diagram
-            </TabsTrigger>
-            <TabsTrigger value="kanban">
-              <FileText className="mr-2 h-4 w-4" />
-              Kanban Board
-            </TabsTrigger>
-          </TabsList>
-
-          <div className={cn("rounded-lg", isFullscreen ? "h-[calc(100vh-130px)]" : "h-[calc(100vh-220px)]")}>
-            <TabsContent value="gantt" className="mt-0 h-full">
-              <GanttChart 
-                tasks={tasksWithRelations} 
-                onTaskClick={handleTaskClick} 
-              />
-            </TabsContent>
-            
-            <TabsContent value="network" className="mt-0 h-full">
-              <NetworkDiagram 
-                tasks={tasksWithRelations}
-                onTaskClick={handleTaskClick}
-              />
-            </TabsContent>
-            
-            <TabsContent value="kanban" className="mt-0 h-full">
-              <KanbanBoard 
-                tasks={tasksWithRelations}
-                onTaskClick={handleTaskClick}
-                onTaskMove={handleTaskStatusUpdate}
-              />
-            </TabsContent>
-          </div>
-        </Tabs>
-
-        {/* Task Details Modal */}
-        <Dialog open={isTaskModalOpen} onOpenChange={setIsTaskModalOpen}>
-          <DialogContent className="max-w-lg">
-            {selectedTask && (
-              <>
-                <DialogHeader>
-                  <DialogTitle>{selectedTask.name}</DialogTitle>
-                  <DialogDescription>
-                    Task details and dependencies
-                  </DialogDescription>
-                </DialogHeader>
-                
-                <div className="grid gap-4 py-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label>Status</Label>
-                      <Select
-                        defaultValue={selectedTask.status}
-                        onValueChange={(value) => handleTaskStatusUpdate(selectedTask.id, value)}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select status" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {Object.values(pullTaskStatusEnum.enumValues).map((status) => (
-                            <SelectItem key={status} value={status}>
-                              {status.replace('_', ' ')}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div>
-                      <Label>Responsible</Label>
-                      <Input 
-                        value={selectedTask.responsible || ''} 
-                        disabled 
-                      />
-                    </div>
-                  </div>
-                  
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label>Discipline</Label>
-                      <Input 
-                        value={selectedTask.discipline?.replace('_', ' ') || 'Not specified'} 
-                        disabled 
-                      />
-                    </div>
-                    <div>
-                      <Label>Function</Label>
-                      <Input 
-                        value={selectedTask.function || 'Not specified'} 
-                        disabled 
-                      />
-                    </div>
-                  </div>
-                  
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label>Scheduled Start</Label>
-                      <Input 
-                        value={selectedTask.scheduledStartDate ? format(new Date(selectedTask.scheduledStartDate), 'dd/MM/yy') : 'Not scheduled'} 
-                        disabled 
-                      />
-                    </div>
-                    <div>
-                      <Label>Scheduled End</Label>
-                      <Input 
-                        value={selectedTask.scheduledEndDate ? format(new Date(selectedTask.scheduledEndDate), 'dd/MM/yy') : 'Not scheduled'} 
-                        disabled 
-                      />
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <Label>Description</Label>
-                    <Textarea 
-                      value={selectedTask.description || 'No description'} 
-                      disabled 
-                      className="h-20"
-                    />
-                  </div>
-                  
-                  {/* Dependencies */}
-                  <div>
-                    <Label className="mb-2 block">Dependencies</Label>
-                    {selectedTask.prerequisites && selectedTask.prerequisites.length > 0 ? (
-                      <div className="border rounded-md p-3 max-h-40 overflow-y-auto">
-                        {selectedTask.prerequisites.map((prereq) => {
-                          const prerequisiteTask = tasksWithRelations.find(t => t.id === prereq.prerequisiteId);
-                          if (!prerequisiteTask) return null;
-                          
-                          return (
-                            <div key={prereq.id} className="flex justify-between items-center py-1 border-b last:border-0">
-                              <div className="text-sm">
-                                {prerequisiteTask.name}
-                                <span className="text-xs text-muted-foreground ml-2">
-                                  ({prereq.relationshipType?.replace('_', '-') || 'finish-to-start'})
-                                </span>
-                              </div>
-                              <div className="text-xs text-muted-foreground">
-                                {prereq.lagDays && prereq.lagDays > 0 ? `+${prereq.lagDays} days` : 'No lag'}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div className="text-sm text-muted-foreground">No dependencies</div>
-                    )}
-                  </div>
-                </div>
-                
-                <DialogFooter>
-                  <Button variant="outline" onClick={() => setIsTaskModalOpen(false)}>
-                    Close
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      window.location.href = `/projects/${projectId}/pull-planning/${sessionId}/tasks/${selectedTask.id}/edit`;
-                    }}
-                  >
-                    Edit Task
-                  </Button>
-                </DialogFooter>
-              </>
+    <div className="container mx-auto py-6">
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center">
+          <Link href={`/projects/${session?.projectId}/pull-planning`}>
+            <Button variant="outline" className="mr-4">
+              <ArrowLeft className="mr-2 h-4 w-4" /> Back to Pull Planning
+            </Button>
+          </Link>
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Task Visualization</h1>
+            {session && (
+              <p className="text-muted-foreground">
+                Session: {session.name}
+              </p>
             )}
-          </DialogContent>
-        </Dialog>
+          </div>
+        </div>
       </div>
-    </Layout>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center justify-between">
+            <span>Visualization Options</span>
+          </CardTitle>
+        </CardHeader>
+        
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <div className="px-6">
+            <TabsList className="grid w-[600px] grid-cols-3">
+              <TabsTrigger value="gantt" className="flex items-center">
+                <Calendar className="mr-2 h-4 w-4" />
+                Gantt Chart
+              </TabsTrigger>
+              <TabsTrigger value="network" className="flex items-center">
+                <Network className="mr-2 h-4 w-4" />
+                Network Diagram
+              </TabsTrigger>
+              <TabsTrigger value="kanban" className="flex items-center">
+                <Columns className="mr-2 h-4 w-4" />
+                Kanban Board
+              </TabsTrigger>
+            </TabsList>
+          </div>
+
+          <CardContent className="pt-4">
+            <TabsContent value="gantt" className="mt-0">
+              <div className="h-[600px] border rounded-md p-4">
+                {tasks && tasks.length > 0 ? (
+                  <GanttChart data={prepareGanttData()} />
+                ) : (
+                  <div className="flex items-center justify-center h-full">
+                    <p className="text-muted-foreground">No tasks found for this session.</p>
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+            
+            <TabsContent value="network" className="mt-0">
+              <div className="h-[600px] border rounded-md p-4">
+                {tasks && tasks.length > 0 ? (
+                  <NetworkDiagram data={prepareNetworkData()} />
+                ) : (
+                  <div className="flex items-center justify-center h-full">
+                    <p className="text-muted-foreground">No tasks found for this session.</p>
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="kanban" className="mt-0">
+              <div className="h-[600px] border rounded-md p-4">
+                {tasks && tasks.length > 0 ? (
+                  <KanbanBoard tasks={tasks} onTaskUpdate={() => {}} />
+                ) : (
+                  <div className="flex items-center justify-center h-full">
+                    <p className="text-muted-foreground">No tasks found for this session.</p>
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+          </CardContent>
+        </Tabs>
+      </Card>
+    </div>
   );
-};
-
-export default TaskVisualizationPage;
-
-// Utility function to handle CSS class names
-function cn(...classes: (string | boolean | undefined)[]) {
-  return classes.filter(Boolean).join(' ');
 }

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useLocation } from 'wouter';
+import { useParams, useLocation, Link } from 'wouter';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
 import { addDays, differenceInDays } from 'date-fns';
@@ -912,9 +912,14 @@ export default function PullPlanning() {
               
               <Tabs value={activeTab} onValueChange={setActiveTab}>
                 <div className="px-6">
-                  <TabsList className="grid w-[400px] grid-cols-2">
+                  <TabsList className="grid w-[600px] grid-cols-3">
                     <TabsTrigger value="board">Board View</TabsTrigger>
                     <TabsTrigger value="timeline">Timeline View</TabsTrigger>
+                    <TabsTrigger value="visualization">
+                      <Link to={`/visualization/${selectedSession?.id}`} className="flex items-center">
+                        Advanced Visualization
+                      </Link>
+                    </TabsTrigger>
                   </TabsList>
                 </div>
 
