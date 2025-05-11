@@ -16,6 +16,7 @@ import HowItWorks from "@/pages/HowItWorks";
 import Milestones from "@/pages/Milestones";
 import PullPlanning from "@/pages/PullPlanning";
 import LookaheadPlanning from "@/pages/LookaheadPlanning";
+import DailyPlanning from "@/pages/DailyPlanning";
 import Login from "@/pages/Login";
 import AppLayout from "@/components/layout/AppLayout";
 import { BottomNav } from "@/components/layout/BottomNav";
@@ -102,6 +103,8 @@ function App() {
                 <Route path="/pull-planning" component={PullPlanning} />
                 <Route path="/projects/:projectId/lookahead-planning" component={LookaheadPlanning} />
                 <Route path="/lookahead-planning" component={LookaheadPlanning} />
+                <Route path="/projects/:projectId/daily-planning" component={DailyPlanning} />
+                <Route path="/daily-planning" component={DailyPlanning} />
                 <Route path="/ai/constraint-prediction" component={ConstraintPrediction} />
                 <Route path="/ai/risk-analysis" component={RiskAnalysis} />
                 <Route component={NotFound} />
