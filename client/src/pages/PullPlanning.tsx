@@ -45,6 +45,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
+import { Slider } from '@/components/ui/slider';
 
 // Icons
 import {
@@ -148,6 +149,9 @@ interface PullSession {
   name: string;
   projectId: number;
   targetDate: string | Date;
+  startDate: string | Date;
+  endDate: string | Date;
+  timeHorizon: string;
   description?: string;
   milestoneId?: number;
   createdAt?: string;
@@ -1469,7 +1473,7 @@ export default function PullPlanning() {
                         max={100}
                         step={5}
                         defaultValue={[field.value]}
-                        onValueChange={(vals) => field.onChange(vals[0])}
+                        onValueChange={(vals: number[]) => field.onChange(vals[0])}
                       />
                     </FormControl>
                     <FormMessage />
