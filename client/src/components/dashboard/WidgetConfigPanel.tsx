@@ -115,8 +115,14 @@ export default function WidgetConfigPanel({ widget, onClose }: WidgetConfigPanel
                 <FormItem>
                   <FormLabel>Project</FormLabel>
                   <Select 
-                    onValueChange={(value) => field.onChange(parseInt(value))}
-                    defaultValue={field.value?.toString()}
+                    onValueChange={(value) => {
+                      if (value === "all") {
+                        field.onChange(undefined);
+                      } else {
+                        field.onChange(parseInt(value));
+                      }
+                    }}
+                    defaultValue={field.value?.toString() || "all"}
                   >
                     <FormControl>
                       <SelectTrigger>
@@ -124,7 +130,7 @@ export default function WidgetConfigPanel({ widget, onClose }: WidgetConfigPanel
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="undefined">All Projects</SelectItem>
+                      <SelectItem value="all">All Projects</SelectItem>
                       {projects?.map((project: any) => (
                         <SelectItem key={project.id} value={project.id.toString()}>
                           {project.name}
@@ -151,8 +157,14 @@ export default function WidgetConfigPanel({ widget, onClose }: WidgetConfigPanel
                 <FormItem>
                   <FormLabel>Project</FormLabel>
                   <Select 
-                    onValueChange={(value) => field.onChange(parseInt(value))}
-                    defaultValue={field.value?.toString()}
+                    onValueChange={(value) => {
+                      if (value === "all") {
+                        field.onChange(undefined);
+                      } else {
+                        field.onChange(parseInt(value));
+                      }
+                    }}
+                    defaultValue={field.value?.toString() || "all"}
                   >
                     <FormControl>
                       <SelectTrigger>
@@ -160,7 +172,7 @@ export default function WidgetConfigPanel({ widget, onClose }: WidgetConfigPanel
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="undefined">All Projects</SelectItem>
+                      <SelectItem value="all">All Projects</SelectItem>
                       {projects?.map((project: any) => (
                         <SelectItem key={project.id} value={project.id.toString()}>
                           {project.name}
