@@ -45,13 +45,26 @@ const widgetConfigSchema = z.object({
   maxItems: z.number().int().min(1).max(20).optional(),
   showLabels: z.boolean().optional(),
   colorScheme: z.enum(['default', 'blue', 'green', 'orange', 'purple']).optional(),
-  dataRange: z.enum(['day', 'week', 'month', 'quarter', 'year']).optional(),
+  dataRange: z.enum(['day', 'week', 'month', 'quarter', 'year', 'all']).optional(),
   showLegend: z.boolean().optional(),
   displayMode: z.enum(['chart', 'table', 'cards', 'timeline']).optional(),
   detailLevel: z.enum(['high', 'medium', 'low']).optional(),
-  sortBy: z.enum(['date', 'priority', 'status', 'name', 'progress']).optional(),
+  sortBy: z.enum(['date', 'priority', 'status', 'name', 'progress', 'dueDate', 'task', 'type']).optional(),
   sortOrder: z.enum(['asc', 'desc']).optional(),
   alertThreshold: z.number().min(0).max(100).optional(),
+  flowDirection: z.enum(['horizontal', 'vertical']).optional(),
+  highlightActive: z.boolean().optional(),
+  viewMode: z.enum(['day', 'week', 'month']).optional(),
+  showDetails: z.boolean().optional(),
+  highlightToday: z.boolean().optional(),
+  colorByStatus: z.boolean().optional(),
+  metrics: z.array(z.string()).optional(),
+  showTrends: z.boolean().optional(),
+  timeRange: z.enum(['day', 'week', 'month', 'quarter', 'year', 'all']).optional(),
+  chartType: z.enum(['line', 'bar', 'pie', 'area']).optional(),
+  groupBy: z.enum(['type', 'status', 'assignee', 'priority']).optional(),
+  showCounts: z.boolean().optional(),
+  filterByStatus: z.array(z.string()).optional(),
 });
 
 type WidgetConfigFormValues = z.infer<typeof widgetConfigSchema>;
@@ -89,6 +102,20 @@ export default function WidgetConfigPanel({ widget, onClose }: WidgetConfigPanel
       sortBy: widget.config?.sortBy || 'date',
       sortOrder: widget.config?.sortOrder || 'desc',
       alertThreshold: widget.config?.alertThreshold || 80,
+      // New configuration options
+      flowDirection: widget.config?.flowDirection || 'horizontal',
+      highlightActive: widget.config?.highlightActive !== undefined ? widget.config?.highlightActive : true,
+      viewMode: widget.config?.viewMode || 'week',
+      showDetails: widget.config?.showDetails !== undefined ? widget.config?.showDetails : true,
+      highlightToday: widget.config?.highlightToday !== undefined ? widget.config?.highlightToday : true,
+      colorByStatus: widget.config?.colorByStatus !== undefined ? widget.config?.colorByStatus : true,
+      metrics: widget.config?.metrics || ['ppc', 'constraints', 'variance'],
+      showTrends: widget.config?.showTrends !== undefined ? widget.config?.showTrends : true,
+      timeRange: widget.config?.timeRange || 'month',
+      chartType: widget.config?.chartType || 'line',
+      groupBy: widget.config?.groupBy || 'type',
+      showCounts: widget.config?.showCounts !== undefined ? widget.config?.showCounts : true,
+      filterByStatus: widget.config?.filterByStatus || ['in_progress', 'blocked'],
     }
   });
 
@@ -112,6 +139,20 @@ export default function WidgetConfigPanel({ widget, onClose }: WidgetConfigPanel
         sortBy: data.sortBy,
         sortOrder: data.sortOrder,
         alertThreshold: data.alertThreshold,
+        // New configuration options
+        flowDirection: data.flowDirection,
+        highlightActive: data.highlightActive,
+        viewMode: data.viewMode,
+        showDetails: data.showDetails,
+        highlightToday: data.highlightToday,
+        colorByStatus: data.colorByStatus,
+        metrics: data.metrics,
+        showTrends: data.showTrends,
+        timeRange: data.timeRange,
+        chartType: data.chartType,
+        groupBy: data.groupBy,
+        showCounts: data.showCounts,
+        filterByStatus: data.filterByStatus,
       }
     });
     
