@@ -6,7 +6,8 @@ import { CalendarDays, AlertTriangle, CheckCircle2, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { apiRequest } from '@/lib/queryClient';
-import { format, isAfter, isBefore, addDays } from 'date-fns';
+import { isAfter, isBefore, addDays } from 'date-fns';
+import { formatDateWithMonth } from '@/utils/dateFormatters';
 
 interface MilestoneTimelineProps {
   projectId?: number;
