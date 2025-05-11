@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useDashboard, WidgetConfig } from '@/contexts/DashboardContext';
+import { useCustomWidgets } from '@/hooks/useCustomWidgets';
 import Widget from './Widget';
+import CustomizableWidget from './CustomizableWidget';
 import ProjectSummaryCard from './ProjectSummaryCard';
 import ProcessFlowDiagram from './ProcessFlowDiagram';
 import ReadinessTable from './ReadinessTable';
@@ -13,6 +15,10 @@ import ProjectProgressChart from './ProjectProgressChart';
 import { MilestoneTimeline } from './MilestoneTimeline';
 import { MilestoneAlerts } from './MilestoneAlerts';
 import RecentActivityWidget from './RecentActivityWidget';
+
+// Import new customizable widgets
+import ProjectProgressWidget from './widgets/ProjectProgressWidget';
+import ConstraintsSummaryWidget from './widgets/ConstraintsSummaryWidget';
 
 type GridItemPosition = {
   x: number;
@@ -49,6 +55,7 @@ export default function DashboardGrid({ editable = false }: DashboardGridProps) 
 
   const getWidgetComponent = (widget: WidgetConfig) => {
     switch (widget.type) {
+      // Legacy widgets
       case 'project-summary':
         return <ProjectSummaryCard />;
       case 'process-flow':
@@ -56,7 +63,13 @@ export default function DashboardGrid({ editable = false }: DashboardGridProps) 
       case 'readiness-table':
         return <ReadinessTable />;
       case 'constraints-summary':
-        return <ConstraintsSummary />;
+        return widget.id.startsWith('customizable-') ? 
+          <ConstraintsSummaryWidget 
+            id={widget.id} 
+            widgetConfig={widget} 
+            dragHandle={dragHandleRefs.current[widget.id]}
+          /> : 
+          <ConstraintsSummary />;
       case 'commitments-calendar':
         return <CommitmentsCalendar />;
       case 'performance-metrics':
@@ -66,13 +79,38 @@ export default function DashboardGrid({ editable = false }: DashboardGridProps) 
       case 'variance-reasons-chart':
         return <VarianceReasonsChart />;
       case 'project-progress-chart':
-        return <ProjectProgressChart />;
+        return widget.id.startsWith('customizable-') ? 
+          <ProjectProgressWidget 
+            id={widget.id} 
+            widgetConfig={widget} 
+            dragHandle={dragHandleRefs.current[widget.id]}
+          /> : 
+          <ProjectProgressChart />;
       case 'milestone-timeline':
         return <MilestoneTimeline projectId={widget.config?.projectId} />;
       case 'milestone-alerts':
         return <MilestoneAlerts projectId={widget.config?.projectId} maxAlerts={widget.config?.maxAlerts || 3} />;
       case 'recent-activity':
         return <RecentActivityWidget />;
+        
+      // New customizable widgets
+      case 'project-progress-widget':
+        return (
+          <ProjectProgressWidget 
+            id={widget.id} 
+            widgetConfig={widget} 
+            dragHandle={dragHandleRefs.current[widget.id]}
+          />
+        );
+      case 'constraints-summary-widget':
+        return (
+          <ConstraintsSummaryWidget 
+            id={widget.id} 
+            widgetConfig={widget} 
+            dragHandle={dragHandleRefs.current[widget.id]}
+          />
+        );
+        
       default:
         return <div className="text-center p-4 text-gray-500">Widget content not available</div>;
     }

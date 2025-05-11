@@ -1,18 +1,20 @@
 import { useState, useEffect } from "react";
 import DashboardGrid from "@/components/dashboard/DashboardGrid";
-import { DashboardProvider } from "@/contexts/DashboardContext";
+import { DashboardProvider, useDashboard } from "@/contexts/DashboardContext";
 import { LayoutGrid, Settings, X, PanelRight, Plus, Sliders } from "lucide-react";
 import EnhancedDashboardCustomizer from "@/components/dashboard/EnhancedDashboardCustomizer";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 
-export default function Dashboard() {
+// Inner component with access to context
+function DashboardContent() {
   const [showCustomizer, setShowCustomizer] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
   const { toast } = useToast();
+  const { addWidget } = useDashboard(); // Now safe to use context
 
   // Check if device is mobile
   useEffect(() => {
@@ -70,8 +72,18 @@ export default function Dashboard() {
     if (showCustomizer) setShowCustomizer(false);
   };
 
+  // Function to handle adding widgets
+  const handleAddWidget = (widgetType: string) => {
+    addWidget(widgetType);
+    toast({
+      title: "Widget Added",
+      description: `${widgetType.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')} widget has been added to your dashboard.`
+    });
+    setShowQuickAdd(false);
+  };
+
   return (
-    <DashboardProvider>
+    <div>
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">Project Dashboard</h1>
@@ -186,14 +198,7 @@ export default function Dashboard() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
             <div 
               className="border rounded-lg p-4 cursor-pointer hover:border-blue-400 hover:shadow-sm transition-all"
-              onClick={() => {
-                // Add widget and close panel - in a real app, this would call the addWidget function
-                toast({
-                  title: "Widget Added",
-                  description: "Project Progress widget has been added to your dashboard."
-                });
-                setShowQuickAdd(false);
-              }}
+              onClick={() => handleAddWidget('project-progress-widget')}
             >
               <h3 className="font-medium mb-1">Project Progress</h3>
               <p className="text-sm text-gray-500">Track overall project completion</p>
@@ -202,13 +207,7 @@ export default function Dashboard() {
             
             <div 
               className="border rounded-lg p-4 cursor-pointer hover:border-blue-400 hover:shadow-sm transition-all"
-              onClick={() => {
-                toast({
-                  title: "Widget Added",
-                  description: "Milestone Timeline widget has been added to your dashboard."
-                });
-                setShowQuickAdd(false);
-              }}
+              onClick={() => handleAddWidget('milestone-timeline')}
             >
               <h3 className="font-medium mb-1">Milestone Timeline</h3>
               <p className="text-sm text-gray-500">Timeline of project milestones</p>
@@ -216,13 +215,7 @@ export default function Dashboard() {
             
             <div 
               className="border rounded-lg p-4 cursor-pointer hover:border-blue-400 hover:shadow-sm transition-all"
-              onClick={() => {
-                toast({
-                  title: "Widget Added",
-                  description: "Constraints Summary widget has been added to your dashboard."
-                });
-                setShowQuickAdd(false);
-              }}
+              onClick={() => handleAddWidget('constraints-summary-widget')}
             >
               <h3 className="font-medium mb-1">Constraints Summary</h3>
               <p className="text-sm text-gray-500">Overview of project constraints</p>
@@ -234,13 +227,7 @@ export default function Dashboard() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
             <div 
               className="border rounded-lg p-4 cursor-pointer hover:border-blue-400 hover:shadow-sm transition-all"
-              onClick={() => {
-                toast({
-                  title: "Widget Added",
-                  description: "Task Calendar widget has been added to your dashboard."
-                });
-                setShowQuickAdd(false);
-              }}
+              onClick={() => handleAddWidget('task-calendar')}
             >
               <h3 className="font-medium mb-1">Task Calendar</h3>
               <p className="text-sm text-gray-500">Calendar view of upcoming tasks</p>
@@ -248,13 +235,7 @@ export default function Dashboard() {
             
             <div 
               className="border rounded-lg p-4 cursor-pointer hover:border-blue-400 hover:shadow-sm transition-all"
-              onClick={() => {
-                toast({
-                  title: "Widget Added",
-                  description: "Weekly Planning widget has been added to your dashboard."
-                });
-                setShowQuickAdd(false);
-              }}
+              onClick={() => handleAddWidget('weekly-planning')}
             >
               <h3 className="font-medium mb-1">Weekly Planning</h3>
               <p className="text-sm text-gray-500">Plan your week ahead</p>
@@ -262,13 +243,7 @@ export default function Dashboard() {
             
             <div 
               className="border rounded-lg p-4 cursor-pointer hover:border-blue-400 hover:shadow-sm transition-all"
-              onClick={() => {
-                toast({
-                  title: "Widget Added",
-                  description: "Make-Ready Status widget has been added to your dashboard."
-                });
-                setShowQuickAdd(false);
-              }}
+              onClick={() => handleAddWidget('readiness-table')}
             >
               <h3 className="font-medium mb-1">Make-Ready Status</h3>
               <p className="text-sm text-gray-500">Track task readiness status</p>
@@ -279,13 +254,7 @@ export default function Dashboard() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div 
               className="border rounded-lg p-4 cursor-pointer hover:border-blue-400 hover:shadow-sm transition-all"
-              onClick={() => {
-                toast({
-                  title: "Widget Added",
-                  description: "PPC Metrics widget has been added to your dashboard."
-                });
-                setShowQuickAdd(false);
-              }}
+              onClick={() => handleAddWidget('ppc-metrics-chart')}
             >
               <h3 className="font-medium mb-1">PPC Metrics</h3>
               <p className="text-sm text-gray-500">Percent Plan Complete metrics</p>
@@ -293,13 +262,7 @@ export default function Dashboard() {
             
             <div 
               className="border rounded-lg p-4 cursor-pointer hover:border-blue-400 hover:shadow-sm transition-all"
-              onClick={() => {
-                toast({
-                  title: "Widget Added",
-                  description: "Variance Analysis widget has been added to your dashboard."
-                });
-                setShowQuickAdd(false);
-              }}
+              onClick={() => handleAddWidget('variance-reasons-chart')}
             >
               <h3 className="font-medium mb-1">Variance Analysis</h3>
               <p className="text-sm text-gray-500">Analyze plan vs. actual variances</p>
@@ -307,13 +270,7 @@ export default function Dashboard() {
             
             <div 
               className="border rounded-lg p-4 cursor-pointer hover:border-blue-400 hover:shadow-sm transition-all"
-              onClick={() => {
-                toast({
-                  title: "Widget Added",
-                  description: "Recent Activity widget has been added to your dashboard."
-                });
-                setShowQuickAdd(false);
-              }}
+              onClick={() => handleAddWidget('recent-activity')}
             >
               <h3 className="font-medium mb-1">Recent Activity</h3>
               <p className="text-sm text-gray-500">Recent project updates and activities</p>
@@ -336,6 +293,15 @@ export default function Dashboard() {
           </Button>
         </div>
       )}
+    </div>
+  );
+}
+
+// Main component that provides the context
+export default function Dashboard() {
+  return (
+    <DashboardProvider>
+      <DashboardContent />
     </DashboardProvider>
   );
 }
