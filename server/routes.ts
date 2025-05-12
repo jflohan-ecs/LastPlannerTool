@@ -1115,6 +1115,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // File Upload Routes
+  
+  // XER (Primavera P6) file import
+  apiRouter.post("/import/p6", upload.single('file'), async (req: Request, res: Response) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+      
+      const projectId = parseInt(req.body.projectId);
+      if (isNaN(projectId)) {
+        return res.status(400).json({ message: "Valid projectId is required" });
+      }
+      
+      // Get file path
+      const filePath = req.file.path;
+      
+      try {
+        // Parse XER file
+        const xerData = await parseXERFile(filePath);
+        
+        // Convert to system format
+        const { milestones, tasks } = convertXERToSystemFormat(xerData, projectId);
+        
+        // Store results
+        const importResults = {
+          milestones: {
+            total: milestones.length,
+            imported: 0
+          },
+          tasks: {
+            total: tasks.length,
+            imported: 0
+          }
+        };
+        
+        // Import milestones
+        for (const milestone of milestones) {
+          try {
+            await storage.createMilestone(milestone);
+            importResults.milestones.imported++;
+          } catch (importError) {
+            console.error('Failed to import milestone:', importError);
+          }
+        }
+        
+        // Clean up file
+        fs.unlink(filePath, (err) => {
+          if (err) console.error("Failed to delete temp file:", err);
+        });
+        
+        return res.status(200).json({
+          message: "P6 file imported successfully",
+          results: importResults
+        });
+      } catch (parseError: any) {
+        console.error("Error during P6 import:", parseError);
+        return res.status(500).json({ 
+          message: "Failed to parse P6 file", 
+          error: parseError instanceof Error ? parseError.message : "Unknown error" 
+        });
+      }
+    } catch (routeError: any) {
+      console.error("Error in P6 import route:", routeError);
+      return res.status(500).json({ 
+        message: "Server error during P6 import", 
+        error: routeError instanceof Error ? routeError.message : "Unknown error" 
+      });
+    }
+  });
+  
   // Add Pull Planning routes
   apiRouter.use(pullPlanningRoutes);
   

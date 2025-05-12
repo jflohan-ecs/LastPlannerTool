@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { promisify } from 'util';
-import * as xml2js from 'xml-js';
+import * as xmlJs from 'xml-js';
 
 /**
  * XER Parser for Primavera P6 files
@@ -52,9 +52,13 @@ export async function parseXERFile(filePath: string): Promise<ParsedXER> {
     } else {
       return parseTabDelimitedFormat(fileContent);
     }
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Error parsing XER file:', error);
-    throw new Error(`Failed to parse XER file: ${error.message}`);
+    if (error instanceof Error) {
+      throw new Error(`Failed to parse XER file: ${error.message}`);
+    } else {
+      throw new Error(`Failed to parse XER file: Unknown error`);
+    }
   }
 }
 
@@ -65,7 +69,7 @@ function parseXMLFormat(content: string): ParsedXER {
   try {
     // Convert XML to JSON
     const options = { compact: true, spaces: 2, ignoreComment: true, alwaysChildren: true };
-    const result = xml2js.xml2js(content, options);
+    const result = xmlJs.xml2js(content, options) as any;
     
     // Initialize output
     const tasks: XERTask[] = [];
@@ -118,9 +122,13 @@ function parseXMLFormat(content: string): ParsedXER {
     }
     
     return { tasks, milestones };
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Error parsing XML format:', error);
-    throw new Error(`Failed to parse XML format: ${error.message}`);
+    if (error instanceof Error) {
+      throw new Error(`Failed to parse XML format: ${error.message}`);
+    } else {
+      throw new Error(`Failed to parse XML format: Unknown error`);
+    }
   }
 }
 
@@ -257,7 +265,7 @@ export function convertXERToSystemFormat(xerData: ParsedXER, projectId: number) 
   const milestones = xerData.milestones.map(milestone => ({
     name: milestone.name,
     date: milestone.date || new Date(),
-    status: 'planned',
+    status: 'planned' as 'planned', // Type assertion to match the enum
     description: `Imported from Primavera P6 - ID: ${milestone.id}`,
     projectId,
     priority: 1
