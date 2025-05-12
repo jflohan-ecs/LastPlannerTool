@@ -15,27 +15,37 @@ import { parseXERFile, convertXERToSystemFormat } from "./xer-parser";
 const upload = multer({
   storage: multer.diskStorage({
     destination: (req, file, cb) => {
-      const uploadDir = path.join(__dirname, '../uploads');
+      // Use an absolute path to the uploads directory
+      const uploadDir = path.resolve('./uploads');
+      console.log("Upload directory path:", uploadDir);
       
       // Create uploads directory if it doesn't exist
       if (!fs.existsSync(uploadDir)) {
+        console.log("Creating uploads directory");
         fs.mkdirSync(uploadDir, { recursive: true });
       }
       
       cb(null, uploadDir);
     },
     filename: (req, file, cb) => {
-      cb(null, `${Date.now()}-${file.originalname}`);
+      const filename = `${Date.now()}-${file.originalname}`;
+      console.log("Generated filename:", filename);
+      cb(null, filename);
     },
   }),
   fileFilter: (req, file, cb) => {
     // Accept xer files and xml files (P6 exports)
     const ext = path.extname(file.originalname).toLowerCase();
+    console.log("File extension:", ext);
     if (ext === '.xer' || ext === '.xml') {
       return cb(null, true);
     }
+    console.log("Invalid file extension");
     cb(new Error('Only .xer and .xml files are allowed'));
   },
+  limits: {
+    fileSize: 50 * 1024 * 1024, // 50MB limit
+  }
 });
 
 // Helper function to provide fallback AI suggestions
