@@ -306,6 +306,8 @@ export default function Milestones() {
   // Implementation of handleP6FileUpload
   const handleP6FileUpload = async (file: File) => {
     try {
+      console.log('Handling P6 file upload:', file.name, 'size:', file.size);
+      
       // Create a FormData object to send the file
       const formData = new FormData();
       formData.append('file', file);
@@ -317,18 +319,28 @@ export default function Milestones() {
         description: "Uploading and processing your Primavera P6 file...",
       });
       
+      // Close the wizard dialog
+      setIsWizardOpen(false);
+      
+      // Log the form data for debugging
+      console.log('Form data created with file and projectId:', projectId);
+      
       // Upload the file to the server
       const response = await fetch('/api/import/p6', {
         method: 'POST',
         body: formData,
       });
       
+      console.log('Server response status:', response.status);
+      
+      // Try to parse the response even if it's not ok to get more error info
+      const result = await response.json();
+      
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to import P6 file');
+        throw new Error(result.message || 'Failed to import P6 file');
       }
       
-      const result = await response.json();
+      console.log('Import result:', result);
       
       // Show success message
       toast({

@@ -218,9 +218,13 @@ function parseTabDelimitedFormat(content: string): ParsedXER {
     }
     
     return { tasks, milestones };
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Error parsing tab-delimited format:', error);
-    throw new Error(`Failed to parse tab-delimited format: ${error.message}`);
+    if (error instanceof Error) {
+      throw new Error(`Failed to parse tab-delimited format: ${error.message}`);
+    } else {
+      throw new Error(`Failed to parse tab-delimited format: Unknown error`);
+    }
   }
 }
 
