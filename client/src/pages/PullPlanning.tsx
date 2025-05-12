@@ -1529,6 +1529,19 @@ export default function PullPlanning() {
             </Button>
           </DialogHeader>
           
+          <div className="bg-blue-50 p-4 rounded-md border-l-4 border-blue-400 mb-5">
+            <h4 className="text-sm font-medium text-blue-700 flex items-center mb-2">
+              <CalendarIcon className="mr-2 h-4 w-4" /> 
+              vPlanner Session Best Practices
+            </h4>
+            <ul className="text-xs text-blue-700 space-y-1.5 pl-5 list-disc">
+              <li><span className="font-medium">Use milestones</span> as anchors for your pull planning sessions</li>
+              <li><span className="font-medium">Define clear time horizons</span> to maintain focus on the right level of detail</li>
+              <li><span className="font-medium">Schedule dedicated sessions</span> with all relevant trade partners present</li>
+              <li><span className="font-medium">Document constraints</span> identified during the session for follow-up</li>
+            </ul>
+          </div>
+          
           <Form {...sessionForm}>
             <form onSubmit={sessionForm.handleSubmit(handleCreateSession)} className="space-y-4">
               <FormField
