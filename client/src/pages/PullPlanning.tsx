@@ -35,6 +35,7 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -1757,18 +1758,34 @@ export default function PullPlanning() {
 
       {/* Add Task Dialog */}
       <Dialog open={isAddTaskDialogOpen} onOpenChange={setIsAddTaskDialogOpen}>
-        <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-[650px] max-h-[90vh] overflow-y-auto">
           <DialogHeader className="flex justify-between items-start">
             <div>
-              <DialogTitle>Add New Task</DialogTitle>
-              <DialogDescription>
-                Add a new task to the pull planning session.
+              <DialogTitle className="flex items-center text-xl">
+                <CornerDownLeft className="mr-2 h-5 w-5 text-blue-500" />
+                Pull Task (Working Backward)
+              </DialogTitle>
+              <DialogDescription className="text-base">
+                Define a task that must be completed before reaching the target milestone or deliverable.
               </DialogDescription>
             </div>
             <Button variant="ghost" size="icon" onClick={() => setIsAddTaskDialogOpen(false)}>
               <X className="h-4 w-4" />
             </Button>
           </DialogHeader>
+          
+          <div className="bg-blue-50 p-3 rounded-md border border-blue-100 mb-4">
+            <h4 className="text-sm font-medium text-blue-700 flex items-center mb-2">
+              <FileCheck className="mr-2 h-4 w-4" /> 
+              Pull Planning Task Guidelines
+            </h4>
+            <ul className="text-xs text-blue-700 space-y-1 pl-5 list-disc">
+              <li>Name tasks clearly with observable outputs (e.g., "Pour concrete slab" not just "Slab")</li>
+              <li>Define responsible parties specifically (accountable team or person)</li>
+              <li>Set realistic durations considering resources and constraints</li>
+              <li>Consider prerequisites and dependencies to ensure proper sequencing</li>
+            </ul>
+          </div>
           
           <Form {...taskForm}>
             <form onSubmit={taskForm.handleSubmit(handleCreateTask)} className="space-y-4">
@@ -1777,30 +1794,41 @@ export default function PullPlanning() {
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Task Name</FormLabel>
+                    <FormLabel className="font-medium">Task Name <span className="text-red-500">*</span></FormLabel>
                     <FormControl>
-                      <Input placeholder="Task name" {...field} />
+                      <Input 
+                        placeholder="Describe a specific, measurable output (e.g., 'Install roof trusses')" 
+                        {...field} 
+                        className="border-blue-200 focus:border-blue-400"
+                      />
                     </FormControl>
+                    <FormDescription className="text-xs">
+                      Use action verbs and be specific about the deliverable
+                    </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
               />
               
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
                   control={taskForm.control}
                   name="duration"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Duration (days)</FormLabel>
+                      <FormLabel className="font-medium">Duration (days) <span className="text-red-500">*</span></FormLabel>
                       <FormControl>
-                        <Input 
-                          type="number" 
-                          min={1} 
+                        <Input
+                          type="number"
+                          min={1}
                           {...field}
                           onChange={(e) => field.onChange(parseInt(e.target.value))}
+                          className="border-blue-200 focus:border-blue-400"
                         />
                       </FormControl>
+                      <FormDescription className="text-xs">
+                        Consider all required resources and potential constraints
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -1808,17 +1836,40 @@ export default function PullPlanning() {
                 
                 <FormField
                   control={taskForm.control}
+                  name="responsible"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="font-medium">Responsible Party <span className="text-red-500">*</span></FormLabel>
+                      <FormControl>
+                        <Input 
+                          placeholder="Team or individual accountable for this task" 
+                          {...field} 
+                          className="border-blue-200 focus:border-blue-400"
+                        />
+                      </FormControl>
+                      <FormDescription className="text-xs">
+                        Name the specific person or trade responsible
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={taskForm.control}
                   name="status"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Status</FormLabel>
+                      <FormLabel className="font-medium">Task Status</FormLabel>
                       <Select
                         onValueChange={field.onChange}
                         defaultValue={field.value}
                       >
                         <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select status" />
+                          <SelectTrigger className="border-blue-200 focus:border-blue-400">
+                            <SelectValue placeholder="Select current status" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -1828,50 +1879,39 @@ export default function PullPlanning() {
                           <SelectItem value="blocked">Blocked</SelectItem>
                         </SelectContent>
                       </Select>
+                      <FormDescription className="text-xs">
+                        Current state of task readiness and execution
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={taskForm.control}
+                  name="color"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="font-medium">Color Coding (Optional)</FormLabel>
+                      <div className="grid grid-cols-6 gap-2 p-2 border rounded-md border-blue-200">
+                        {[
+                          'bg-gray-100', 'bg-red-100', 'bg-orange-100', 
+                          'bg-yellow-100', 'bg-green-100', 'bg-blue-100',
+                          'bg-indigo-100', 'bg-purple-100', 'bg-pink-100', 
+                          'bg-gray-200', 'bg-red-200', 'bg-green-200'
+                        ].map((color) => (
+                          <div
+                            key={color}
+                            className={`w-8 h-8 rounded-full cursor-pointer ${color} ${field.value === color ? 'ring-2 ring-primary ring-offset-2' : 'hover:ring-1 hover:ring-blue-400'}`}
+                            onClick={() => field.onChange(color)}
+                          ></div>
+                        ))}
+                      </div>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
               </div>
-              
-              <FormField
-                control={taskForm.control}
-                name="responsible"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Responsible Party</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Person or team responsible" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={taskForm.control}
-                name="color"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Color (Optional)</FormLabel>
-                    <div className="grid grid-cols-6 gap-2">
-                      {[
-                        'bg-gray-100', 'bg-red-100', 'bg-orange-100', 
-                        'bg-yellow-100', 'bg-green-100', 'bg-blue-100',
-                        'bg-indigo-100', 'bg-purple-100', 'bg-pink-100', 
-                        'bg-gray-200', 'bg-red-200', 'bg-green-200'
-                      ].map((color) => (
-                        <div
-                          key={color}
-                          className={`w-8 h-8 rounded-full cursor-pointer ${color} ${field.value === color ? 'ring-2 ring-primary ring-offset-2' : ''}`}
-                          onClick={() => field.onChange(color)}
-                        ></div>
-                      ))}
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
               
               <FormField
                 control={taskForm.control}
