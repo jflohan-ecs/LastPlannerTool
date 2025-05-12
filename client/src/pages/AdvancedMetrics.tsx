@@ -30,9 +30,18 @@ export default function AdvancedMetrics() {
             In-depth variance analysis and performance indicators for Last Planner® System implementation
           </p>
         </div>
-        <Badge variant="outline" className="px-4 py-1">
-          Last Planner&reg; System
-        </Badge>
+        <div className="flex items-center gap-3">
+          <Link href="/metrics">
+            <Button variant="outline" className="flex items-center gap-2">
+              <ArrowLeft className="h-4 w-4" />
+              Standard Metrics
+              <BarChart2 className="h-3 w-3" />
+            </Button>
+          </Link>
+          <Badge variant="outline" className="px-4 py-1">
+            Last Planner&reg; System
+          </Badge>
+        </div>
       </div>
       
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
