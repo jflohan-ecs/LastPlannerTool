@@ -1250,16 +1250,24 @@ export default function PullPlanning() {
                     >
                       <CornerDownLeft className="mr-2 h-4 w-4" /> Pull Task (Working Backward)
                     </Button>
-                    <Button 
-                      variant="outline" 
-                      onClick={() => {
-                        setImportedData([]);
-                        setImportErrors([]);
-                        setIsImportDialogOpen(true);
-                      }}
-                    >
-                      <Upload className="mr-2 h-4 w-4" /> Import Tasks
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                      <Button 
+                        variant="outline" 
+                        onClick={() => {
+                          setImportedData([]);
+                          setImportErrors([]);
+                          setIsImportDialogOpen(true);
+                        }}
+                      >
+                        <Upload className="mr-2 h-4 w-4" /> Import Tasks
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        onClick={generateTemplateFile}
+                      >
+                        <Download className="mr-2 h-4 w-4" /> Download Template
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </CardHeader>
