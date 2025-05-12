@@ -75,6 +75,12 @@ import {
   Eye,
   Pencil,
   Trash2,
+  Loader2,
+  FileEdit,
+  CornerDownLeft,
+  ArrowDownToLine,
+  ArrowUpToLine,
+  MoveVertical,
 } from 'lucide-react';
 
 // Custom DatePicker component
@@ -243,56 +249,101 @@ const PullTaskCard = ({
   };
 
   const statusColors = {
-    not_started: "bg-gray-100",
-    in_progress: "bg-blue-100",
-    completed: "bg-green-100",
-    blocked: "bg-red-100",
+    not_started: "border-gray-300 bg-gray-50",
+    in_progress: "border-blue-300 bg-blue-50",
+    completed: "border-green-300 bg-green-50",
+    blocked: "border-red-300 bg-red-50",
   };
 
-  const bgColor = task.color || statusColors[task.status as keyof typeof statusColors] || "bg-white";
+  const statusLabels = {
+    not_started: "Not Started",
+    in_progress: "In Progress",
+    completed: "Completed",
+    blocked: "Blocked",
+  };
+
+  const statusBadgeColors = {
+    not_started: "bg-gray-100 text-gray-800 border-gray-200",
+    in_progress: "bg-blue-100 text-blue-800 border-blue-200",
+    completed: "bg-green-100 text-green-800 border-green-200",
+    blocked: "bg-red-100 text-red-800 border-red-200",
+  };
+
+  // Use the custom color if provided, otherwise use the status colors
+  const colorClasses = task.color ? 
+    `border-l-[6px] border-l-[${task.color}] bg-white` : 
+    `border-l-[6px] ${statusColors[task.status as keyof typeof statusColors] || "border-gray-300 bg-white"}`;
+
+  const completionIndicator = task.completionPercentage ? (
+    <div className="mt-2 w-full bg-gray-200 rounded-full h-1.5">
+      <div 
+        className="bg-blue-600 h-1.5 rounded-full" 
+        style={{ width: `${task.completionPercentage}%` }}
+      ></div>
+    </div>
+  ) : null;
 
   return (
     <div
       ref={setNodeRef}
       style={style}
-      className={`p-3 rounded-md shadow-sm mb-2 cursor-grab active:cursor-grabbing border-l-4 ${bgColor} ${isSelected ? 'ring-2 ring-primary' : ''}`}
+      className={`p-4 rounded-md shadow-sm mb-3 cursor-grab active:cursor-grabbing border ${colorClasses} hover:shadow-md transition-all
+        ${isSelected ? 'ring-2 ring-primary shadow-md' : 'hover:border-primary/30'}`}
       onClick={() => onSelect(task)}
       {...attributes}
       {...listeners}
     >
       <div className="flex flex-col space-y-2">
-        <div className="flex justify-between items-start mb-1">
-          <h4 className="font-medium text-sm truncate flex-1">{task.name}</h4>
-          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => {
+        <div className="flex justify-between items-start">
+          <div className="flex-1">
+            <h4 className="font-medium text-sm mb-1">{task.name}</h4>
+            <div className="flex items-center space-x-2">
+              <span className={`text-xs px-2 py-0.5 rounded-full border ${statusBadgeColors[task.status as keyof typeof statusBadgeColors]}`}>
+                {statusLabels[task.status as keyof typeof statusLabels]}
+              </span>
+              
+              {/* Show variance indicator if exists */}
+              {task.variance !== undefined && task.variance !== 0 && (
+                <span className={`text-xs px-2 py-0.5 rounded-full ${(task.variance || 0) > 0 ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-indigo-100 text-indigo-800 border-indigo-200'}`}>
+                  {(task.variance || 0) > 0 ? `+${task.variance}d` : `${task.variance}d`}
+                </span>
+              )}
+            </div>
+          </div>
+          <Button variant="ghost" size="icon" className="h-7 w-7 hover:bg-gray-100" onClick={(e) => {
             e.stopPropagation();
             onEdit(task);
           }}>
-            <FileText className="h-3.5 w-3.5" />
+            <FileEdit className="h-3.5 w-3.5" />
           </Button>
         </div>
         
-        <div className="text-xs text-gray-600 flex items-center gap-1">
-          <Users className="h-3 w-3" />
-          <span className="truncate">{task.responsible}</span>
+        <div className="grid grid-cols-2 gap-2 mt-2">
+          <div className="text-xs text-gray-600 flex items-center gap-1 overflow-hidden">
+            <Users className="h-3 w-3 flex-shrink-0" />
+            <span className="truncate">{task.responsible}</span>
+          </div>
+          
+          <div className="text-xs text-gray-600 flex items-center gap-1 justify-end">
+            <Clock className="h-3 w-3 flex-shrink-0" />
+            <span>{task.duration} day{task.duration > 1 ? 's' : ''}</span>
+          </div>
         </div>
         
-        <div className="text-xs text-gray-600 flex items-center gap-1">
-          <Clock className="h-3 w-3" />
-          <span>{task.duration} day{task.duration > 1 ? 's' : ''}</span>
-        </div>
+        {completionIndicator}
         
         {(predecessors.length > 0 || successors.length > 0) && (
-          <div className="mt-2 flex flex-wrap gap-1">
+          <div className="mt-2 flex flex-wrap justify-between items-center border-t pt-2 border-gray-100">
             {predecessors.length > 0 && (
-              <div className="flex items-center">
+              <div className="flex items-center bg-gray-50 px-2 py-1 rounded text-xs">
                 <MoveLeft className="h-3 w-3 text-gray-500 mr-1" />
-                <span className="text-xs text-gray-600">{predecessors.length}</span>
+                <span className="text-gray-700">{predecessors.length} {predecessors.length === 1 ? 'prereq' : 'prereqs'}</span>
               </div>
             )}
             
             {successors.length > 0 && (
-              <div className="flex items-center ml-2">
-                <span className="text-xs text-gray-600">{successors.length}</span>
+              <div className="flex items-center bg-gray-50 px-2 py-1 rounded text-xs ml-auto">
+                <span className="text-gray-700">{successors.length} {successors.length === 1 ? 'dependent' : 'dependents'}</span>
                 <MoveRight className="h-3 w-3 text-gray-500 ml-1" />
               </div>
             )}
@@ -1061,48 +1112,57 @@ export default function PullPlanning() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-5 gap-6">
+      <div className="grid md:grid-cols-4 gap-6">
         {/* Sessions sidebar */}
-        <div className="col-span-1">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between py-4">
-              <CardTitle className="text-lg">Sessions</CardTitle>
+        <div className="md:col-span-1">
+          <Card className="sticky top-4">
+            <CardHeader className="flex flex-row items-center justify-between py-4 bg-muted/30">
+              <CardTitle className="text-lg font-bold">Pull Sessions</CardTitle>
               <Button 
-                variant="outline" 
+                variant="default" 
                 size="sm" 
                 onClick={() => setIsAddSessionDialogOpen(true)}
+                className="bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-4 w-4 mr-1" /> New
               </Button>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-3">
               {isLoadingSessions ? (
-                <div className="py-4 text-center text-muted-foreground">Loading sessions...</div>
+                <div className="py-6 text-center text-muted-foreground flex items-center justify-center">
+                  <div className="animate-spin mr-2">
+                    <Loader2 className="h-5 w-5" />
+                  </div>
+                  Loading...
+                </div>
               ) : sessions && sessions.length > 0 ? (
-                <div className="space-y-2">
+                <div className="space-y-2 pb-2">
                   {sessions.map((session: PullSession) => (
-                    <div key={session.id} className="group relative">
+                    <div key={session.id} className="group relative rounded-md overflow-hidden hover:shadow-md transition-all border border-transparent hover:border-primary/20">
                       <Button
-                        variant={selectedSession?.id === session.id ? "default" : "outline"}
-                        className="w-full justify-start h-auto py-3 px-4 min-h-[70px] pr-14"
+                        variant={selectedSession?.id === session.id ? "default" : "ghost"}
+                        className={`w-full justify-start h-auto py-3 px-4 min-h-[70px] pr-14 relative ${
+                          selectedSession?.id === session.id ? "bg-gradient-to-r from-blue-500 to-indigo-600" : ""
+                        }`}
                         onClick={() => setSelectedSession(session)}
                       >
                         <div className="flex flex-col items-start w-full">
                           <span className="font-medium truncate w-full text-left">{session.name}</span>
-                          <span className="text-xs mt-1 w-full text-left" style={{ 
-                            color: selectedSession?.id === session.id ? "white" : "var(--muted-foreground)" 
+                          <div className="flex items-center mt-1 w-full text-left text-xs" style={{ 
+                            color: selectedSession?.id === session.id ? "rgba(255,255,255,0.9)" : "var(--muted-foreground)" 
                           }}>
+                            <CalendarIcon className="h-3 w-3 mr-1 opacity-70" />
                             {session.targetDate ? 
-                              `Target: ${format(new Date(session.targetDate), 'dd/MM/yyyy')}` : 
+                              `${format(new Date(session.targetDate), 'dd/MM/yyyy')}` : 
                               'No target date'}
-                          </span>
+                          </div>
                         </div>
                       </Button>
                       <div className="absolute right-2 top-1/2 transform -translate-y-1/2 flex space-x-1 opacity-0 group-hover:opacity-100 hover:opacity-100 transition-opacity">
                         <Button
                           size="icon"
                           variant="ghost"
-                          className="h-8 w-8"
+                          className="h-8 w-8 bg-white/80 hover:bg-white"
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedSessionForEdit(session);
@@ -1114,7 +1174,7 @@ export default function PullPlanning() {
                         <Button
                           size="icon"
                           variant="ghost"
-                          className="h-8 w-8 text-destructive hover:text-destructive"
+                          className="h-8 w-8 bg-white/80 hover:bg-white text-red-500 hover:text-red-600"
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedSessionForDelete(session);
@@ -1128,11 +1188,12 @@ export default function PullPlanning() {
                   ))}
                 </div>
               ) : (
-                <div className="py-4 text-center">
+                <div className="py-8 px-3 text-center rounded-lg border border-dashed border-muted-foreground/20">
+                  <FileText className="h-8 w-8 mx-auto mb-2 text-muted-foreground opacity-40" />
                   <p className="text-muted-foreground mb-4">No sessions found.</p>
                   <Button 
-                    size="sm" 
                     onClick={() => setIsAddSessionDialogOpen(true)}
+                    className="bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700"
                   >
                     <Plus className="mr-2 h-4 w-4" /> Create Session
                   </Button>
@@ -1143,20 +1204,50 @@ export default function PullPlanning() {
         </div>
 
         {/* Main content area */}
-        <div className="col-span-4">
+        <div className="md:col-span-3">
           {selectedSession ? (
             <Card>
-              <CardHeader className="pb-2">
-                <div className="flex justify-between items-start">
+              <CardHeader className="pb-2 bg-gradient-to-r from-blue-50 to-indigo-50 border-b">
+                <div className="flex flex-col md:flex-row justify-between md:items-center gap-4">
                   <div>
-                    <CardTitle>{selectedSession.name}</CardTitle>
-                    <CardDescription>
-                      Target Date: {format(new Date(selectedSession.targetDate), 'PPP')}
-                    </CardDescription>
+                    <div className="flex items-start">
+                      <Flag className="h-5 w-5 mr-2 text-blue-500 mt-1" />
+                      <div>
+                        <CardTitle className="text-xl">{selectedSession.name}</CardTitle>
+                        <CardDescription className="mt-1">
+                          <div className="flex items-center text-sm">
+                            <CalendarIcon className="h-4 w-4 mr-1 text-muted-foreground" />
+                            Target: {format(new Date(selectedSession.targetDate), 'dd MMM yyyy')}
+                            
+                            {selectedSession.milestoneId && (
+                              <span className="ml-3 flex items-center">
+                                <ArrowDownToLine className="h-4 w-4 mr-1 text-blue-500" />
+                                Milestone-Driven Pull Plan
+                              </span>
+                            )}
+                          </div>
+                        </CardDescription>
+                      </div>
+                    </div>
+                    
+                    <div className="mt-3 bg-white p-2 rounded-md border border-blue-100 max-w-md">
+                      <h4 className="text-xs font-medium text-blue-700 mb-1">Pull Planning Process</h4>
+                      <ol className="text-xs text-muted-foreground space-y-1 pl-5 list-decimal">
+                        <li>Set the milestone/target as the end point</li>
+                        <li>Work backward to identify required tasks</li>
+                        <li>Define task durations and responsible parties</li>
+                        <li>Identify constraints and prerequisites</li>
+                        <li>Create a realistic sequence of work</li>
+                      </ol>
+                    </div>
                   </div>
-                  <div className="flex gap-2">
-                    <Button onClick={() => setIsAddTaskDialogOpen(true)}>
-                      <Plus className="mr-2 h-4 w-4" /> Add Task
+                  
+                  <div className="flex flex-wrap gap-2">
+                    <Button 
+                      onClick={() => setIsAddTaskDialogOpen(true)}
+                      className="bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700"
+                    >
+                      <CornerDownLeft className="mr-2 h-4 w-4" /> Pull Task (Working Backward)
                     </Button>
                     <Button 
                       variant="outline" 
@@ -1166,20 +1257,24 @@ export default function PullPlanning() {
                         setIsImportDialogOpen(true);
                       }}
                     >
-                      <Upload className="mr-2 h-4 w-4" /> Import
+                      <Upload className="mr-2 h-4 w-4" /> Import Tasks
                     </Button>
                   </div>
                 </div>
               </CardHeader>
               
               <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <div className="px-6">
-                  <TabsList className="grid w-[600px] grid-cols-3">
-                    <TabsTrigger value="board">Board View</TabsTrigger>
-                    <TabsTrigger value="timeline">Timeline View</TabsTrigger>
+                <div className="px-6 pt-3">
+                  <TabsList className="grid w-full max-w-[800px] grid-cols-3">
+                    <TabsTrigger value="board" className="flex items-center">
+                      <MoveVertical className="h-4 w-4 mr-2" /> Pull Planning Board
+                    </TabsTrigger>
+                    <TabsTrigger value="timeline" className="flex items-center">
+                      <ArrowRightLeft className="h-4 w-4 mr-2" /> Timeline View
+                    </TabsTrigger>
                     <TabsTrigger value="visualization">
                       <Link to={`/visualization/${selectedSession?.id}`} className="flex items-center">
-                        Advanced Visualization
+                        <ChevronRight className="h-4 w-4 mr-2" /> Advanced Visualization
                       </Link>
                     </TabsTrigger>
                   </TabsList>

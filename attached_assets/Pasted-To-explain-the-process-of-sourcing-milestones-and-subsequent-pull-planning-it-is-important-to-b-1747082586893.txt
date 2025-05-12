@@ -1,0 +1,80 @@
+To explain the **process of sourcing milestones and subsequent pull planning**, it is important to be systematic and ground the explanation in **lean construction** and **production management** principles — particularly as you are introducing this to a **SteerCo** and need clarity and rigour.
+
+I will break it down into structured stages:
+
+---
+
+## **1. Sourcing Milestones (Setting the Targets)**
+
+### **Definition**
+
+Milestones are **critical, high-level outcomes** that must be achieved to enable or complete significant phases of the project. They form the backbone of the production system.
+
+### **Process for Sourcing Milestones**
+
+| Step                                              | Activity                                                                            | Purpose                                                                                                                                |
+| :------------------------------------------------ | :---------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- |
+| **a. Review Client and Contractual Requirements** | Examine the Project Execution Plan (PEP), contract documents, and key deliverables. | Identify legally or commercially binding milestones (e.g., "handover of Berth 1", "commissioning of electrical systems").              |
+| **b. Engage Key Stakeholders**                    | Workshop with client team, designers, contractors, and specialists.                 | Capture operational, functional, and strategic milestones beyond contractual ones (e.g., "Permit to Install Issued", "Design Freeze"). |
+| **c. Decompose Strategic Milestones**             | Break down high-level goals into logically smaller but still significant targets.   | Maintain focus but add practical detail (e.g., "Civils Complete" before "Equipment Install Start").                                    |
+| **d. Validate Sequencing and Interdependencies**  | Review how milestones logically interact or rely on one another.                    | Ensure the right order and avoid clashes (critical path awareness).                                                                    |
+| **e. Set Dates and Critical Metrics**             | Assign target dates and measurable success criteria for each milestone.             | Establish deadlines aligned with master programme and risk profile.                                                                    |
+
+---
+
+## **2. Pull Planning from Milestones (Defining the Work Backwards)**
+
+Once milestones are set, **pull planning** is the method to **reverse engineer** the sequence of tasks needed to achieve them. It reverses the usual forward scheduling process.
+
+### **Pull Planning Process**
+
+| Step                                | Activity                                                                                           | Purpose                                                                    |
+| :---------------------------------- | :------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------- |
+| **a. Conduct a Pull Plan Workshop** | Bring together all parties (design, contractors, suppliers) physically or virtually.               | Facilitate collective understanding and alignment.                         |
+| **b. Start from the Milestone**     | Place the milestone at the end of a timeline (typically on a wall or digital board).               | Everyone understands the shared target.                                    |
+| **c. Work Backwards**               | Each participant proposes tasks that must immediately precede the milestone, and so on backwards.  | Forces understanding of true task dependencies rather than assumed ones.   |
+| **d. Define Task Attributes**       | For each task: define scope, duration, responsible party, constraints, required predecessors.      | Establish full clarity about each task’s readiness and success conditions. |
+| **e. Identify Constraints**         | As tasks are identified, log all potential blockers (designs, permits, materials, site access).    | Build a constraint management list alongside the plan.                     |
+| **f. Sequence and Rationalise**     | Validate that sequences are logical, dependencies are correct, and no gaps are left.               | Create a feasible, flow-optimised phase plan.                              |
+| **g. Finalise the Phase Schedule**  | Produce a detailed, sequenced plan ready to feed into Lookahead Planning and Weekly Work Planning. | Create visibility and commitment across all parties.                       |
+
+---
+
+## **Visual Summary**
+
+```
+[Contract/Client Requirements]
+         ↓
+[Milestone Sourcing Workshop]
+         ↓
+[Validated Milestones]
+         ↓
+[Pull Planning Workshop (Reverse Sequencing)]
+         ↓
+[Phase Plan with Tasks, Responsibilities, Constraints]
+         ↓
+[Lookahead and Weekly Planning]
+```
+
+---
+
+## **Key Principles Throughout**
+
+* **Collaborative planning:** The people doing the work plan the work.
+* **Commitment-based management:** Teams make commitments based on readiness, not assumptions.
+* **Constraint removal:** Systematic identification and proactive elimination of roadblocks.
+* **Learning loops:** Failures to meet milestones feed back into process improvement (PPC, variance analysis).
+
+---
+
+## **Common Mistakes to Avoid**
+
+* Setting milestones too vaguely (“design complete” without defining approvals, IFC issues, etc.).
+* Pull planning with incomplete stakeholder involvement (critical disciplines absent).
+* Overlooking lead times (materials, permits) in pull plan tasks.
+* Confusing “activities” with “outputs” (tasks must be observable work steps, not vague goals).
+
+---
+
+Would you like me to then provide a **short SteerCo-facing version** of this explanation as a follow-up that you can fit into a narrative for your pack? (e.g., one concise paragraph and a diagram)?
+Or a **flowchart graphic** that you can insert into the pack to show the sourcing and pull planning flow visually?
