@@ -1366,10 +1366,8 @@ export default function PullPlanning() {
                     <TabsTrigger value="timeline" className="flex items-center">
                       <ArrowRightLeft className="h-4 w-4 mr-2" /> Timeline View
                     </TabsTrigger>
-                    <TabsTrigger value="visualization">
-                      <Link to={`/visualization/${selectedSession?.id}`} className="flex items-center">
-                        <ChevronRight className="h-4 w-4 mr-2" /> Advanced Visualization
-                      </Link>
+                    <TabsTrigger value="visualization" className="flex items-center">
+                      <Eye className="h-4 w-4 mr-2" /> Advanced Visualization
                     </TabsTrigger>
                   </TabsList>
                 </div>
@@ -1671,6 +1669,247 @@ export default function PullPlanning() {
                           <CalendarX className="h-12 w-12 mx-auto mb-4 text-gray-300" />
                           <p className="mb-2">No tasks to display in timeline view</p>
                           <p className="text-xs">Add tasks to visualize them on the timeline</p>
+                        </div>
+                      )}
+                    </div>
+                  </TabsContent>
+                  
+                  <TabsContent value="visualization" className="mt-0">
+                    <div className="py-4">
+                      <div className="flex justify-between items-center mb-4">
+                        <h3 className="text-lg font-medium">Advanced Visualization</h3>
+                        <div className="flex items-center space-x-2">
+                          <Button variant="outline" size="sm" onClick={() => {
+                            // Find a task with dependencies to highlight
+                            const taskWithDependencies = tasks?.find(t => 
+                              (t.prerequisites?.length || 0) > 0 || getTaskSuccessors(t).length > 0
+                            );
+                            if (taskWithDependencies) {
+                              setSelectedTask(taskWithDependencies);
+                              setTaskRelationshipMode('view');
+                            }
+                          }}>
+                            <MoveRight className="h-4 w-4 mr-2" />
+                            Show Dependencies
+                          </Button>
+                        </div>
+                      </div>
+                      
+                      {tasks && tasks.length > 0 ? (
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                          {/* Network Diagram */}
+                          <div className="bg-white border rounded-md p-4 shadow-sm">
+                            <h4 className="text-md font-medium mb-3 flex items-center">
+                              <FileEdit className="h-4 w-4 mr-2" />
+                              Network Diagram
+                            </h4>
+                            
+                            <div className="relative border rounded-md bg-gray-50 p-4" style={{ minHeight: "300px" }}>
+                              {/* Simplified network diagram - static representation */}
+                              <div className="relative flex flex-wrap gap-4 z-10">
+                                {tasks.map(task => {
+                                  // Status colors for the nodes
+                                  const statusColors = {
+                                    not_started: "bg-white",
+                                    in_progress: "bg-blue-50",
+                                    completed: "bg-green-50",
+                                    blocked: "bg-red-50"
+                                  };
+                                  
+                                  // Border colors
+                                  const statusBorders = {
+                                    not_started: "border-gray-300",
+                                    in_progress: "border-blue-300",
+                                    completed: "border-green-300",
+                                    blocked: "border-red-300"
+                                  };
+                                  
+                                  const nodeColor = statusColors[task.status as keyof typeof statusColors] || statusColors.not_started;
+                                  const borderColor = statusBorders[task.status as keyof typeof statusBorders] || statusBorders.not_started;
+                                  
+                                  return (
+                                    <div
+                                      id={`node-${task.id}`}
+                                      key={task.id}
+                                      className={`p-2 rounded-md border-2 ${nodeColor} ${borderColor} shadow-sm cursor-pointer`}
+                                      style={{ width: "150px" }}
+                                      onClick={() => {
+                                        setSelectedTask(task);
+                                        setTaskRelationshipMode('view');
+                                      }}
+                                    >
+                                      <div className="text-sm font-medium truncate">{task.name}</div>
+                                      <div className="text-xs text-gray-500">
+                                        {task.duration} days | {task.responsible}
+                                      </div>
+                                      <div className="text-xs mt-1">
+                                        {task.prerequisites?.length || 0} prerequisites • 
+                                        {getTaskSuccessors(task).length} successors
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                            
+                            <div className="mt-3 text-xs text-gray-500">
+                              Click on a task to see its dependencies. Boxes represent tasks and arrows show dependencies.
+                            </div>
+                          </div>
+                          
+                          {/* Task Relationships Panel */}
+                          <div className="bg-white border rounded-md p-4 shadow-sm">
+                            <h4 className="text-md font-medium mb-3 flex items-center">
+                              <MoveVertical className="h-4 w-4 mr-2" />
+                              Task Relationships
+                            </h4>
+                            
+                            {selectedTask ? (
+                              <div className="space-y-4">
+                                <div className="bg-blue-50 border border-blue-200 rounded-md p-3">
+                                  <h5 className="font-medium text-blue-800 mb-1">{selectedTask.name}</h5>
+                                  <div className="text-xs text-blue-600 mb-2">
+                                    {selectedTask.duration} days | Assigned to: {selectedTask.responsible}
+                                  </div>
+                                  <div className="text-sm">
+                                    {selectedTask.description || "No description provided."}
+                                  </div>
+                                </div>
+                                
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                  {/* Prerequisites */}
+                                  <div className="border rounded-md p-3">
+                                    <h6 className="text-sm font-medium mb-2 flex items-center">
+                                      <MoveRight className="h-4 w-4 mr-1 text-orange-500" />
+                                      Prerequisites (Must finish before this task)
+                                    </h6>
+                                    
+                                    {selectedTask.prerequisites?.length ? (
+                                      <div className="space-y-2">
+                                        {selectedTask.prerequisites.map(preId => {
+                                          const prerequisite = tasks.find(t => t.id === preId);
+                                          return prerequisite ? (
+                                            <div 
+                                              key={preId} 
+                                              className="flex items-center p-1 rounded hover:bg-gray-100 cursor-pointer"
+                                              onClick={() => {
+                                                setSelectedTask(prerequisite);
+                                              }}
+                                            >
+                                              <div className={`w-2 h-2 rounded-full mr-2 
+                                                ${prerequisite.status === 'completed' ? 'bg-green-500' : 
+                                                  prerequisite.status === 'in_progress' ? 'bg-blue-500' :
+                                                  prerequisite.status === 'blocked' ? 'bg-red-500' : 'bg-gray-500'}`}
+                                              />
+                                              <span className="text-sm">{prerequisite.name}</span>
+                                            </div>
+                                          ) : null;
+                                        })}
+                                      </div>
+                                    ) : (
+                                      <div className="text-sm text-gray-500 italic">
+                                        No prerequisites
+                                      </div>
+                                    )}
+                                    
+                                    {taskRelationshipMode === 'view' && (
+                                      <Button 
+                                        variant="outline" 
+                                        size="sm" 
+                                        className="mt-2 w-full"
+                                        onClick={() => setTaskRelationshipMode('add')}
+                                      >
+                                        <Plus className="h-3 w-3 mr-1" />
+                                        Add Prerequisites
+                                      </Button>
+                                    )}
+                                    
+                                    {taskRelationshipMode === 'add' && (
+                                      <div className="mt-2 space-y-2">
+                                        <div className="text-xs font-medium text-gray-700">
+                                          Select tasks that must be completed before this task:
+                                        </div>
+                                        
+                                        <div className="max-h-40 overflow-y-auto border rounded-md p-1">
+                                          {tasks.filter(t => 
+                                            t.id !== selectedTask.id && 
+                                            !selectedTask.prerequisites?.includes(t.id)
+                                          ).map(task => (
+                                            <div 
+                                              key={task.id}
+                                              className="flex items-center p-1 hover:bg-gray-100 cursor-pointer rounded"
+                                              onClick={() => {
+                                                addPrerequisiteMutation.mutate({
+                                                  taskId: selectedTask.id,
+                                                  prerequisiteId: task.id
+                                                });
+                                              }}
+                                            >
+                                              <Plus className="h-3 w-3 mr-1 text-green-500" />
+                                              <span className="text-sm">{task.name}</span>
+                                            </div>
+                                          ))}
+                                        </div>
+                                        
+                                        <Button 
+                                          variant="ghost" 
+                                          size="sm"
+                                          onClick={() => setTaskRelationshipMode('view')}
+                                        >
+                                          Cancel
+                                        </Button>
+                                      </div>
+                                    )}
+                                  </div>
+                                  
+                                  {/* Successors */}
+                                  <div className="border rounded-md p-3">
+                                    <h6 className="text-sm font-medium mb-2 flex items-center">
+                                      <MoveLeft className="h-4 w-4 mr-1 text-blue-500" />
+                                      Successors (Can't start until this task finishes)
+                                    </h6>
+                                    
+                                    {getTaskSuccessors(selectedTask).length ? (
+                                      <div className="space-y-2">
+                                        {getTaskSuccessors(selectedTask).map(successor => (
+                                          <div 
+                                            key={successor.id} 
+                                            className="flex items-center p-1 rounded hover:bg-gray-100 cursor-pointer"
+                                            onClick={() => {
+                                              setSelectedTask(successor);
+                                            }}
+                                          >
+                                            <div className={`w-2 h-2 rounded-full mr-2 
+                                              ${successor.status === 'completed' ? 'bg-green-500' : 
+                                                successor.status === 'in_progress' ? 'bg-blue-500' :
+                                                successor.status === 'blocked' ? 'bg-red-500' : 'bg-gray-500'}`}
+                                            />
+                                            <span className="text-sm">{successor.name}</span>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    ) : (
+                                      <div className="text-sm text-gray-500 italic">
+                                        No successors
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="text-center py-8 text-muted-foreground border rounded-md">
+                                <MoveVertical className="h-12 w-12 mx-auto mb-2 text-gray-300" />
+                                <p>Select a task to view its relationships</p>
+                                <p className="text-xs mt-1">Click on any task in the network diagram</p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-center py-8 text-muted-foreground border rounded-md p-8">
+                          <MoveVertical className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                          <p className="mb-2">No tasks to visualize</p>
+                          <p className="text-xs">Add tasks to see their relationships and dependencies</p>
                         </div>
                       )}
                     </div>
