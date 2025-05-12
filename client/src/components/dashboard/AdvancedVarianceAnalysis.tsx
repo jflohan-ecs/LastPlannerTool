@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -329,17 +329,35 @@ const STATUS_COLORS: Record<string, string> = {
   resolved: '#10b981',
 };
 
+interface AdvancedVarianceAnalysisProps {
+  projectId?: number;
+  timeRangeFilter?: string;
+}
+
 // Component for Advanced Variance Analysis
-export default function AdvancedVarianceAnalysis() {
-  const [timeRange, setTimeRange] = useState("last-8-weeks");
+export default function AdvancedVarianceAnalysis({ 
+  projectId, 
+  timeRangeFilter = "last-8-weeks" 
+}: AdvancedVarianceAnalysisProps) {
+  const [timeRange, setTimeRange] = useState(timeRangeFilter);
   const [viewMode, setViewMode] = useState("summary");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [impactFilter, setImpactFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
   
-  // Filter variance details based on selected filters
-  const filteredVarianceDetails = varianceDetailsData.filter(item => {
+  // Update time range when prop changes
+  useEffect(() => {
+    setTimeRange(timeRangeFilter);
+  }, [timeRangeFilter]);
+  
+  // First filter by project if specified
+  const projectFilteredData = projectId 
+    ? varianceDetailsData.filter(item => item.phaseId % 10 === projectId % 10) // Simple simulation of project filtering
+    : varianceDetailsData;
+  
+  // Then apply user-selected filters
+  const filteredVarianceDetails = projectFilteredData.filter(item => {
     const matchesCategory = categoryFilter === 'all' || item.category.toLowerCase() === categoryFilter.toLowerCase();
     const matchesImpact = impactFilter === 'all' || item.impact === impactFilter;
     const matchesStatus = statusFilter === 'all' || item.status === statusFilter;
@@ -350,26 +368,31 @@ export default function AdvancedVarianceAnalysis() {
     return matchesCategory && matchesImpact && matchesStatus && matchesSearch;
   });
   
-  // Calculate variance statistics
-  const totalVariances = varianceDetailsData.length;
-  const resolvedVariances = varianceDetailsData.filter(item => item.status === 'resolved' || item.status === 'mitigated').length;
+  // Show project ID in title for debugging
+  const projectTitle = projectId ? `(Project ${projectId})` : '(All Projects)';
+  
+  // Calculate variance statistics using project-filtered data
+  const totalVariances = projectFilteredData.length;
+  const resolvedVariances = projectFilteredData.filter(item => item.status === 'resolved' || item.status === 'mitigated').length;
   const resolutionRate = Math.round((resolvedVariances / totalVariances) * 100);
   
-  const criticalVariances = varianceDetailsData.filter(item => item.impact === 'critical').length;
+  const criticalVariances = projectFilteredData.filter(item => item.impact === 'critical').length;
   const criticalRate = Math.round((criticalVariances / totalVariances) * 100);
   
   // Calculate most common category
-  const categoryCounts = varianceDetailsData.reduce((acc, item) => {
+  const categoryCounts = projectFilteredData.reduce((acc, item) => {
     acc[item.category] = (acc[item.category] || 0) + 1;
     return acc;
   }, {} as Record<string, number>);
   
-  const mostCommonCategory = Object.keys(categoryCounts).reduce((a, b) => 
-    categoryCounts[a] > categoryCounts[b] ? a : b
-  );
+  const mostCommonCategory = Object.keys(categoryCounts).length > 0 
+    ? Object.keys(categoryCounts).reduce((a, b) => 
+        categoryCounts[a] > categoryCounts[b] ? a : b
+      )
+    : 'None';
   
   // Calculate average resolution time
-  const resolvedItems = varianceDetailsData.filter(item => item.resolutionTime !== undefined);
+  const resolvedItems = projectFilteredData.filter(item => item.resolutionTime !== undefined);
   const avgResolutionTime = resolvedItems.length > 0
     ? Math.round(resolvedItems.reduce((sum, item) => sum + (item.resolutionTime || 0), 0) / resolvedItems.length * 10) / 10
     : 0;
@@ -402,7 +425,7 @@ export default function AdvancedVarianceAnalysis() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-bold">Advanced Variance Analysis</h2>
+          <h2 className="text-2xl font-bold">Advanced Variance Analysis {projectTitle}</h2>
           <p className="text-muted-foreground">
             Detailed analysis of work plan variances and root causes
           </p>
