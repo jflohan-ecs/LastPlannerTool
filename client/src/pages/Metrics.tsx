@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -7,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell, AreaChart, Area } from 'recharts';
-import { Download, Calendar, Filter, ChevronDown, BarChart2, PieChart as PieChartIcon, TrendingUp, ArrowDown, ArrowUp, ChevronRight } from "lucide-react";
+import { Download, Calendar, Filter, ChevronDown, BarChart2, PieChart as PieChartIcon, TrendingUp, ArrowDown, ArrowUp, ChevronRight, ExternalLink } from "lucide-react";
 
 // Mock data for PPC (Percent Plan Complete) metrics
 const ppcData = [
@@ -106,9 +107,18 @@ export default function Metrics() {
             Comprehensive metrics and KPIs for your Last Planner® System implementation.
           </p>
         </div>
-        <Badge variant="outline" className="px-4 py-1">
-          Last Planner&reg; System
-        </Badge>
+        <div className="flex items-center gap-3">
+          <Link href="/advanced-metrics">
+            <Button variant="outline" className="flex items-center gap-2">
+              <BarChart2 className="h-4 w-4" />
+              Advanced Analysis
+              <ExternalLink className="h-3 w-3" />
+            </Button>
+          </Link>
+          <Badge variant="outline" className="px-4 py-1">
+            Last Planner&reg; System
+          </Badge>
+        </div>
       </div>
       
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">

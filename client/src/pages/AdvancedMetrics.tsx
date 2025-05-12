@@ -1,10 +1,11 @@
 import { useState } from "react";
+import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Download, Calendar, Filter } from "lucide-react";
+import { Download, Calendar, Filter, ArrowLeft, BarChart2 } from "lucide-react";
 import AdvancedVarianceAnalysis from "@/components/dashboard/AdvancedVarianceAnalysis";
 
 export default function AdvancedMetrics() {

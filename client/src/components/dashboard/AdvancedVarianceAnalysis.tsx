@@ -301,7 +301,7 @@ const riskHotspotData = [
 ];
 
 // Colors for charts
-const COLORS = {
+const COLORS: Record<string, string> = {
   weather: '#0088FE',
   labour: '#4f46e5',
   material: '#00C49F',
@@ -315,14 +315,14 @@ const COLORS = {
   critical: '#ef4444',
 };
 
-const IMPACT_COLORS = {
+const IMPACT_COLORS: Record<string, string> = {
   low: '#10b981',
   medium: '#f59e0b',
   high: '#f97316',
   critical: '#ef4444',
 };
 
-const STATUS_COLORS = {
+const STATUS_COLORS: Record<string, string> = {
   open: '#f97316',
   investigating: '#f59e0b',
   mitigated: '#0ea5e9',
