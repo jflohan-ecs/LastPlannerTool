@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, ChangeEvent } from 'react';
 import { useParams, useLocation, Link } from 'wouter';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
-import { addDays, differenceInDays, parse } from 'date-fns';
+import { addDays, differenceInDays, parse, getDay } from 'date-fns';
 import { format } from '@/utils/dateFormatters';
 import * as XLSX from 'xlsx';
 import { useToast } from '@/hooks/use-toast';
@@ -82,6 +82,8 @@ import {
   ArrowDownToLine,
   ArrowUpToLine,
   MoveVertical,
+  CalendarDays,
+  CalendarX,
 } from 'lucide-react';
 
 // Custom DatePicker component
@@ -378,6 +380,8 @@ export default function PullPlanning() {
   const [selectedTask, setSelectedTask] = useState<PullTask | null>(null);
   const [taskRelationshipMode, setTaskRelationshipMode] = useState<'view' | 'add'>('view');
   const [activeTab, setActiveTab] = useState('board');
+  const [timelineStartDate, setTimelineStartDate] = useState<Date>(new Date());
+  const [timelineEndDate, setTimelineEndDate] = useState<Date>(addDays(new Date(), 14));
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   // Configure sensors for drag and drop
@@ -536,6 +540,82 @@ export default function PullPlanning() {
       });
     }
   });
+  
+  // Generate and download a template Excel file for tasks
+  const generateTemplateFile = () => {
+    try {
+      // Create a worksheet with headers
+      const headers = [
+        "Task Name", "Duration", "Responsible Party", "Status", "Description", "Color"
+      ];
+      
+      // Add some example rows
+      const exampleRows = [
+        ["Install Roof Trusses", 3, "Carpentry Team", "not_started", "All materials must be on site before starting", "bg-blue-100"],
+        ["Lay Underground Plumbing", 2, "Plumbing Contractor", "not_started", "Requires trench inspection before starting", "bg-green-100"],
+        ["Erect Concrete Formwork", 4, "Concrete Team", "not_started", "Layout must be approved by engineer", "bg-yellow-100"]
+      ];
+      
+      // Create the worksheet and workbook
+      const ws = XLSX.utils.aoa_to_sheet([headers, ...exampleRows]);
+      
+      // Add column widths for better readability
+      const colWidths = [
+        { wch: 25 }, // Task Name
+        { wch: 10 }, // Duration
+        { wch: 20 }, // Responsible Party
+        { wch: 15 }, // Status
+        { wch: 40 }, // Description
+        { wch: 15 }  // Color
+      ];
+      ws['!cols'] = colWidths;
+      
+      // Create the workbook
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Pull Planning Tasks");
+      
+      // Add a sheet with instructions
+      const instructionSheet = XLSX.utils.aoa_to_sheet([
+        ["Pull Planning Task Import Instructions"],
+        [""],
+        ["1. Task Name (Required):", "The specific, output-oriented name of the task"],
+        ["2. Duration (Required):", "Number of working days needed to complete the task"],
+        ["3. Responsible Party (Required):", "The team or individual accountable for completing the task"],
+        ["4. Status (Optional):", "Current status - not_started, in_progress, completed, or blocked"],
+        ["5. Description (Optional):", "Additional details about the task, any constraints or special requirements"],
+        ["6. Color (Optional):", "Color class for visual categorization (e.g., bg-blue-100, bg-green-100)"],
+        [""],
+        ["vPlanner Best Practices:"],
+        ["- Work backward from the milestone or target date"],
+        ["- Focus on handoffs between trades"],
+        ["- Clearly define who is responsible for each task"],
+        ["- Include any constraints or prerequisites in the description"]
+      ]);
+      
+      // Set column widths for instruction sheet
+      instructionSheet['!cols'] = [{ wch: 30 }, { wch: 60 }];
+      XLSX.utils.book_append_sheet(wb, instructionSheet, "Instructions");
+      
+      // Generate the file and trigger download
+      const fileName = selectedSession ? 
+        `Pull_Planning_Template_${selectedSession.name.replace(/\s+/g, '_')}.xlsx` : 
+        "Pull_Planning_Template.xlsx";
+      
+      XLSX.writeFile(wb, fileName);
+      
+      toast({
+        title: "Success",
+        description: "Template file has been downloaded. Update it and import it back when ready."
+      });
+    } catch (error) {
+      console.error("Error generating template:", error);
+      toast({
+        title: "Error",
+        description: "Failed to generate template file",
+        variant: "destructive"
+      });
+    }
+  };
 
   // Reorder tasks mutation
   const reorderTasksMutation = useMutation({
@@ -603,7 +683,12 @@ export default function PullPlanning() {
   // Add prerequisite relationship between tasks
   const addPrerequisiteMutation = useMutation({
     mutationFn: (data: { taskId: number, prerequisiteId: number }) => 
-      apiRequest('POST', `/api/pull-tasks/${data.taskId}/prerequisites`, { prerequisiteId: data.prerequisiteId }),
+      apiRequest('POST', `/api/task-prerequisites`, { 
+        taskId: data.taskId, 
+        prerequisiteId: data.prerequisiteId,
+        relationshipType: 'Finish-to-Start',
+        lagDays: 0
+      }),
     onSuccess: () => {
       if (selectedSession) {
         queryClient.invalidateQueries({ queryKey: ['/api/pull-sessions', selectedSession.id, 'tasks'] });
@@ -625,7 +710,7 @@ export default function PullPlanning() {
   // Remove prerequisite relationship between tasks
   const removePrerequisiteMutation = useMutation({
     mutationFn: (data: { taskId: number, prerequisiteId: number }) => 
-      apiRequest('DELETE', `/api/pull-tasks/${data.taskId}/prerequisites/${data.prerequisiteId}`),
+      apiRequest('DELETE', `/api/task-prerequisites/${data.taskId}/${data.prerequisiteId}`),
     onSuccess: () => {
       if (selectedSession) {
         queryClient.invalidateQueries({ queryKey: ['/api/pull-sessions', selectedSession.id, 'tasks'] });
@@ -1445,58 +1530,147 @@ export default function PullPlanning() {
                   
                   <TabsContent value="timeline" className="mt-0">
                     <div className="py-4">
-                      <h3 className="text-lg font-medium mb-4">Timeline View</h3>
+                      <div className="flex justify-between items-center mb-4">
+                        <h3 className="text-lg font-medium">Timeline View</h3>
+                        <div className="flex items-center space-x-2">
+                          <Button variant="outline" size="sm" onClick={() => {
+                            // Set timeline start date to project start
+                            const today = new Date();
+                            const oneWeekLater = addDays(today, 7);
+                            // Ensure all tasks fit within the view
+                            const maxDuration = tasks ? Math.max(...tasks.map(t => t.duration || 1)) : 7;
+                            setTimelineEndDate(addDays(oneWeekLater, maxDuration));
+                          }}>
+                            <CalendarDays className="h-4 w-4 mr-2" />
+                            Default View
+                          </Button>
+                          <Button variant="outline" size="sm" onClick={() => {
+                            if (selectedSession) {
+                              // Attempt to position based on session dates
+                              setTimelineStartDate(new Date(selectedSession.startDate));
+                              setTimelineEndDate(new Date(selectedSession.endDate));
+                            }
+                          }}>
+                            <ArrowRightLeft className="h-4 w-4 mr-2" />
+                            Show Full Session
+                          </Button>
+                        </div>
+                      </div>
                       
                       {tasks && tasks.length > 0 ? (
-                        <div className="relative overflow-x-auto">
-                          <div className="pb-4 border-b">
-                            <div className="grid grid-cols-7 gap-2">
-                              {Array.from({ length: 7 }).map((_, index) => (
-                                <div key={index} className="text-center text-xs text-gray-500">
-                                  {format(addDays(new Date(), index), 'EEE MM/dd')}
-                                </div>
-                              ))}
+                        <div className="bg-white border rounded-md shadow-sm">
+                          <div className="p-4 border-b bg-gray-50">
+                            <div className="grid grid-cols-14 gap-0">
+                              {Array.from({ length: 14 }).map((_, index) => {
+                                const date = addDays(timelineStartDate || new Date(), index);
+                                const isWeekend = getDay(date) === 0 || getDay(date) === 6;
+                                return (
+                                  <div 
+                                    key={index} 
+                                    className={`text-center text-xs py-1 
+                                      ${isWeekend ? 'bg-gray-100 text-gray-500' : 'text-gray-700'}
+                                      ${index === 0 ? 'border-l' : ''}
+                                      border-r border-gray-200`}
+                                  >
+                                    <div className="font-medium">{format(date, 'dd')}</div>
+                                    <div className="text-[10px] text-gray-500">{format(date, 'MMM')}</div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            <div className="grid grid-cols-14 gap-0 mt-1">
+                              {Array.from({ length: 14 }).map((_, index) => {
+                                const date = addDays(timelineStartDate || new Date(), index);
+                                const isWeekend = getDay(date) === 0 || getDay(date) === 6;
+                                return (
+                                  <div 
+                                    key={index} 
+                                    className={`text-center text-[10px] 
+                                      ${isWeekend ? 'bg-gray-100 text-gray-500' : 'text-gray-700'}
+                                      ${index === 0 ? 'border-l' : ''}
+                                      border-r border-gray-200 border-b pb-1`}
+                                  >
+                                    {format(date, 'EEE')}
+                                  </div>
+                                );
+                              })}
                             </div>
                           </div>
                           
-                          <div className="space-y-4 mt-4">
-                            {tasks.map(task => {
-                              // For this example, we'll just position tasks based on their order and duration
-                              // In a real implementation, you'd calculate this based on dependencies
-                              const startCol = 0; // Simple placement for demo
-                              const durationCols = Math.min(task.duration, 7);
+                          <div className="p-4 space-y-2 max-h-96 overflow-y-auto">
+                            {tasks.map((task, taskIndex) => {
+                              // Calculate task position based on scheduled dates if available, otherwise use relative positioning
+                              const today = new Date();
+                              const startDate = task.scheduledStartDate 
+                                ? new Date(task.scheduledStartDate) 
+                                : addDays(today, taskIndex);
+                              
+                              // Calculate days from timeline start
+                              const timelineStart = timelineStartDate || today;
+                              const daysFromStart = differenceInDays(startDate, timelineStart);
+                              const startCol = Math.max(0, daysFromStart);
+                              
+                              // Ensure task width is at least 1 day
+                              const durationDays = Math.max(1, task.duration || 1);
+                              const taskWidth = Math.min(14 - startCol, durationDays);
+                              
+                              // Calculate percentage widths for grid positioning
+                              const startPercent = (startCol / 14) * 100;
+                              const widthPercent = (taskWidth / 14) * 100;
+                              
+                              // Status colors
+                              const statusColors = {
+                                not_started: "bg-gray-100 border-gray-300 hover:bg-gray-200",
+                                in_progress: "bg-blue-100 border-blue-300 hover:bg-blue-200",
+                                completed: "bg-green-100 border-green-300 hover:bg-green-200",
+                                blocked: "bg-red-100 border-red-300 hover:bg-red-200"
+                              };
+                              
+                              // Status text colors
+                              const statusTextColors = {
+                                not_started: "text-gray-800",
+                                in_progress: "text-blue-800",
+                                completed: "text-green-800",
+                                blocked: "text-red-800"
+                              };
+                              
+                              const colorClass = statusColors[task.status as keyof typeof statusColors] || statusColors.not_started;
+                              const textColorClass = statusTextColors[task.status as keyof typeof statusTextColors] || statusTextColors.not_started;
                               
                               return (
-                                <div key={task.id} className="relative h-16">
+                                <div key={task.id} className="relative h-8">
                                   <div
-                                    className={`absolute h-12 rounded-md border shadow-sm flex items-center px-2 
-                                      ${task.status === 'completed' ? 'bg-green-100 border-green-300' : 
-                                        task.status === 'in_progress' ? 'bg-blue-100 border-blue-300' :
-                                        task.status === 'blocked' ? 'bg-red-100 border-red-300' :
-                                        'bg-gray-100 border-gray-300'
-                                      }`}
+                                    className={`absolute h-7 rounded-md border shadow-sm flex items-center px-2 
+                                      ${colorClass} cursor-pointer transition-all duration-200 ${textColorClass}`}
                                     style={{
-                                      left: `${(startCol / 7) * 100}%`,
-                                      width: `${(durationCols / 7) * 100}%`,
-                                      top: '0.5rem'
+                                      left: `${startPercent}%`,
+                                      width: `${widthPercent}%`,
+                                      minWidth: '60px'
                                     }}
                                     onClick={() => {
                                       setSelectedTask(task);
                                       setIsEditTaskDialogOpen(true);
                                     }}
                                   >
-                                    <div className="truncate text-sm font-medium">
-                                      {task.name}
+                                    <div className="truncate text-sm font-medium flex items-center">
+                                      <Clock className="h-3 w-3 mr-1 inline" /> 
+                                      <span className="truncate">{task.name}</span>
                                     </div>
                                   </div>
                                 </div>
                               );
                             })}
                           </div>
+                          
+                          <div className="p-4 border-t bg-gray-50 text-xs text-gray-600">
+                            Click on any task bar to edit. Drag timeline to scroll.
+                          </div>
                         </div>
                       ) : (
-                        <div className="text-center py-8 text-muted-foreground">
-                          No tasks to display in timeline view
+                        <div className="bg-white border rounded-md p-8 text-center text-muted-foreground">
+                          <CalendarX className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                          <p className="mb-2">No tasks to display in timeline view</p>
+                          <p className="text-xs">Add tasks to visualize them on the timeline</p>
                         </div>
                       )}
                     </div>
