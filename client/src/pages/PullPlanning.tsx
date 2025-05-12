@@ -1774,16 +1774,17 @@ export default function PullPlanning() {
             </Button>
           </DialogHeader>
           
-          <div className="bg-blue-50 p-3 rounded-md border border-blue-100 mb-4">
+          <div className="bg-blue-50 p-4 rounded-md border-l-4 border-blue-400 mb-5">
             <h4 className="text-sm font-medium text-blue-700 flex items-center mb-2">
               <FileCheck className="mr-2 h-4 w-4" /> 
-              Pull Planning Task Guidelines
+              vPlanner Pull Planning Approach
             </h4>
-            <ul className="text-xs text-blue-700 space-y-1 pl-5 list-disc">
-              <li>Name tasks clearly with observable outputs (e.g., "Pour concrete slab" not just "Slab")</li>
-              <li>Define responsible parties specifically (accountable team or person)</li>
-              <li>Set realistic durations considering resources and constraints</li>
-              <li>Consider prerequisites and dependencies to ensure proper sequencing</li>
+            <ul className="text-xs text-blue-700 space-y-1.5 pl-5 list-disc">
+              <li><span className="font-medium">Work backwards</span> from milestones to ensure tasks align with delivery targets</li>
+              <li><span className="font-medium">Focus on handoffs</span> between trades - what needs to be completed before the next trade can begin</li> 
+              <li><span className="font-medium">Name tasks clearly</span> with observable outputs (e.g., "Pour concrete slab" not just "Slab")</li>
+              <li><span className="font-medium">Define responsibilities</span> with specific accountable teams or individuals</li>
+              <li><span className="font-medium">Identify constraints</span> early to remove obstacles before they impact the schedule</li>
             </ul>
           </div>
           
