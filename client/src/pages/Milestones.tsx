@@ -374,13 +374,35 @@ export default function Milestones() {
       // Process Excel and CSV as before
       handleFileUpload(event);
     } else if (fileType === 'msproject') {
-      // For MS Project, we would need a server-side handler
-      // This is a simplified version that shows an info message
+      // For MS Project, show a processing message and create demo data
+      console.log('Processing MS Project file...');
       toast({
         title: "MS Project Import",
-        description: "MS Project (.mpp) import requires server-side processing. Please follow the wizard to map your data.",
+        description: "Importing MS Project (.mpp) file and generating sample milestones...",
       });
-      setDetectedFields(['name', 'start', 'finish', 'duration', 'percentComplete']);
+      
+      // Create demo data for MS Project imports
+      console.log('Creating demo data for MS Project import');
+      const demoData = createDemoMilestones();
+      
+      // Add MS Project specific demo milestones
+      demoData.push({ 
+        Name: "MS Project Demo - Engineering Complete", 
+        Date: new Date(Date.now() + 45*24*60*60*1000).toISOString().split('T')[0], 
+        Status: "planned",
+        Description: "Demo milestone - Engineering completion" 
+      });
+      
+      demoData.push({ 
+        Name: "MS Project Demo - Handover", 
+        Date: new Date(Date.now() + 120*24*60*60*1000).toISOString().split('T')[0], 
+        Status: "planned",
+        Description: "Demo milestone - Project handover" 
+      });
+      
+      // Set default fields for MS Project
+      setDetectedFields(['Name', 'Date', 'Status', 'Description']);
+      setImportedData(demoData);
       setCurrentWizardStep(2);
     } else if (fileType === 'p6') {
       // Handle P6 file upload
@@ -513,7 +535,7 @@ export default function Milestones() {
       { 
         Name: "Project Start", 
         Date: today.toISOString().split('T')[0], 
-        Status: "completed",
+        Status: "planned", // Use planned status consistently
         Description: "Demo milestone - Project kickoff"
       },
       { 

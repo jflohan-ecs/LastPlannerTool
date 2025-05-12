@@ -1206,7 +1206,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             {
               name: "Project Start",
               date: new Date(today.getFullYear(), today.getMonth(), today.getDate()),
-              status: 'completed' as 'completed',
+              status: 'planned', // Use planned status for all demo milestones
               description: "Created from P6 import - Project start milestone",
               projectId,
               priority: 1
@@ -1214,7 +1214,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             {
               name: "Design Complete",
               date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 30),
-              status: 'planned' as 'planned',
+              status: 'planned',
               description: "Created from P6 import - Design phase milestone",
               projectId,
               priority: 2
@@ -1222,7 +1222,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             {
               name: "Project Handover",
               date: new Date(today.getFullYear(), today.getMonth() + 3, today.getDate()),
-              status: 'planned' as 'planned',
+              status: 'planned',
               description: "Created from P6 import - Project completion milestone",
               projectId,
               priority: 3
