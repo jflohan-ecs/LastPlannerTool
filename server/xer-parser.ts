@@ -42,14 +42,40 @@ const readFileAsync = promisify(fs.readFile);
  */
 export async function parseXERFile(filePath: string): Promise<ParsedXER> {
   const fileExtension = path.extname(filePath).toLowerCase();
+  console.log("Starting to parse XER file:", filePath, "with extension:", fileExtension);
+  
+  // Check if file exists
+  try {
+    const fileStats = fs.statSync(filePath);
+    console.log(`File exists. Size: ${fileStats.size} bytes`);
+    
+    if (fileStats.size === 0) {
+      throw new Error("File is empty (0 bytes)");
+    }
+  } catch (error) {
+    console.error("File does not exist or cannot be accessed:", filePath);
+    if (error instanceof Error) {
+      throw new Error(`File access error: ${error.message}`);
+    } else {
+      throw new Error("File access error: Unknown error");
+    }
+  }
   
   try {
+    console.log("Reading file content...");
     const fileContent = await readFileAsync(filePath, 'utf8');
+    console.log(`File content loaded. Content length: ${fileContent.length} characters`);
+    
+    // Preview the beginning of the file to help debug
+    const previewLength = Math.min(200, fileContent.length);
+    console.log(`File content preview: ${fileContent.substring(0, previewLength)}...`);
     
     // Determine if this is XER text format or XML format
     if (fileExtension === '.xml') {
+      console.log("Processing as XML format");
       return parseXMLFormat(fileContent);
     } else {
+      console.log("Processing as tab-delimited format");
       return parseTabDelimitedFormat(fileContent);
     }
   } catch (error: unknown) {
