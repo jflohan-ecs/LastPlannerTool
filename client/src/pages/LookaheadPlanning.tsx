@@ -932,7 +932,7 @@ export default function LookaheadPlanning() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="labor">Labor</SelectItem>
+                        <SelectItem value="labour">Labour</SelectItem>
                         <SelectItem value="material">Material</SelectItem>
                         <SelectItem value="design">Design</SelectItem>
                         <SelectItem value="permit">Permit</SelectItem>
@@ -1109,7 +1109,7 @@ export default function LookaheadPlanning() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="labor">Labor</SelectItem>
+                        <SelectItem value="labour">Labour</SelectItem>
                         <SelectItem value="material">Material</SelectItem>
                         <SelectItem value="design">Design</SelectItem>
                         <SelectItem value="permit">Permit</SelectItem>
