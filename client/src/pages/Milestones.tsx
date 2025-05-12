@@ -698,49 +698,89 @@ export default function Milestones() {
     }
   };
   
-  // Process the imported data
+  // Process the imported data with improved letter key handling
   const processImportedData = (data: any[]) => {
     if (!data.length) {
       setImportErrors(['No data found in the file.']);
       return;
     }
     
+    // Check if we're dealing with Excel letter-based columns (A, B, C...)
+    const firstRow = data[0];
+    console.log('First row data:', firstRow);
+    const hasLetterKeys = Object.keys(firstRow).some(key => /^[A-Z]$/.test(key));
+    console.log('Has Excel-style letter keys:', hasLetterKeys);
+    
     const errors: string[] = [];
     const processedData = data.map((row, index) => {
       try {
+        // Set up variables for all fields
+        let nameValue = null;
+        let dateValue = null;
+        let statusValue = null;
+        let descriptionValue = null;
+        let priorityValue = null;
+        
+        // Map fields based on import format
+        if (hasLetterKeys) {
+          // For Excel imports with letter columns (A, B, C...)
+          nameValue = row.A;
+          dateValue = row.B;
+          statusValue = row.C;
+          descriptionValue = row.D;
+          priorityValue = row.E;
+          console.log(`Processing Excel row ${index} with letter keys:`, 
+                      `Name: ${nameValue}, Date: ${dateValue}, Status: ${statusValue}`);
+        } else {
+          // For regular imports with named fields
+          nameValue = row.name || row.Name;
+          dateValue = row.date || row.Date;
+          statusValue = row.status || row.Status;
+          descriptionValue = row.description || row.Description;
+          priorityValue = row.priority || row.Priority;
+        }
+        
         // Convert date strings to date objects
         let date = new Date();
-        if (row.date) {
+        if (dateValue) {
           try {
             // Try different date formats
-            if (typeof row.date === 'string') {
-              date = parse(row.date, 'yyyy-MM-dd', new Date());
-            } else if (typeof row.date === 'number') {
-              // Excel date serial number
-              date = new Date(Math.floor((row.date - 25569) * 86400 * 1000));
+            if (typeof dateValue === 'string') {
+              date = parse(dateValue, 'yyyy-MM-dd', new Date());
+            } else if (typeof dateValue === 'number') {
+              // Excel date serial number (days since Dec 30, 1899)
+              console.log(`Converting Excel date number: ${dateValue}`);
+              date = new Date(Math.floor((dateValue - 25569) * 86400 * 1000));
+              console.log(`Converted date: ${date.toISOString()}`);
             }
           } catch (e) {
+            console.error(`Error parsing date in row ${index + 1}:`, e);
             errors.push(`Row ${index + 1}: Invalid date format`);
           }
         }
         
         // Validate status
-        const status = row.status?.toLowerCase() || 'planned';
+        let status = (statusValue || 'planned').toString().toLowerCase();
         const validStatuses = ['planned', 'in_progress', 'completed', 'delayed', 'at_risk'];
         if (!validStatuses.includes(status)) {
-          errors.push(`Row ${index + 1}: Invalid status "${row.status}"`);
+          console.log(`Row ${index + 1}: Converting non-standard status "${status}" to "planned"`);
+          status = 'planned';
         }
         
+        // Ensure we have a name
+        const name = nameValue || `Milestone ${index + 1}`;
+        
         return {
-          name: row.name || `Milestone ${index + 1}`,
+          name: name,
           projectId: parseInt(projectId),
           date,
-          status: validStatuses.includes(status) ? status : 'planned',
-          description: row.description || '',
+          status: status,
+          description: descriptionValue || '',
           color: row.color || '#4299e1',
-          priority: parseInt(row.priority) || 1
+          priority: parseInt(priorityValue) || 1
         };
       } catch (e) {
+        console.error(`Error processing row ${index + 1}:`, e);
         errors.push(`Row ${index + 1}: Error processing data`);
         return null;
       }
