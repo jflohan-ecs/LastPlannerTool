@@ -54,7 +54,7 @@ const defaultWidgets: WidgetConfig[] = [
     type: 'project-summary',
     title: 'Project Summary',
     size: 'medium',
-    position: { x: 0, y: 0 },
+    position: { x: 0, y: 1 },
     visible: true,
   },
   {
@@ -62,7 +62,7 @@ const defaultWidgets: WidgetConfig[] = [
     type: 'project-progress-chart',
     title: 'Project Progress Timeline',
     size: 'large',
-    position: { x: 1, y: 0 },
+    position: { x: 1, y: 1 },
     visible: true,
   },
   {
@@ -101,7 +101,7 @@ const defaultWidgets: WidgetConfig[] = [
     type: 'ppc-metrics-chart',
     title: 'PPC Metrics',
     size: 'large',
-    position: { x: 0, y: 2 },
+    position: { x: 0, y: 0 },
     visible: true,
     config: {
       dataRange: 'week',
@@ -118,7 +118,7 @@ const defaultWidgets: WidgetConfig[] = [
     type: 'variance-reasons-chart',
     title: 'Variance Reasons',
     size: 'large',
-    position: { x: 1, y: 2 },
+    position: { x: 1, y: 0 },
     visible: true,
     config: {
       dataRange: 'month',
