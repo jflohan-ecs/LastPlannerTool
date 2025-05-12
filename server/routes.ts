@@ -765,9 +765,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   apiRouter.get("/pull-sessions", async (req: Request, res: Response) => {
     try {
       const projectId = req.query.projectId ? parseInt(req.query.projectId as string) : undefined;
-      const sessions = projectId 
-        ? await storage.getPullSessionsByProject(projectId)
-        : await storage.getPullSessions();
+      
+      // If projectId is provided, get sessions for that project, otherwise return all sessions
+      let sessions;
+      if (projectId) {
+        sessions = await storage.getPullSessionsByProject(projectId);
+      } else {
+        // Get all sessions by querying each project
+        const projects = await storage.getProjects();
+        sessions = [];
+        
+        for (const project of projects) {
+          const projectSessions = await storage.getPullSessionsByProject(project.id);
+          sessions.push(...projectSessions);
+        }
+      }
       
       return res.status(200).json(sessions);
     } catch (error) {
@@ -793,12 +805,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  // Create a new pull session
+  // Create a new pull session with better date handling
   apiRouter.post("/pull-sessions", async (req: Request, res: Response) => {
     try {
-      const sessionInput = req.body;
-      const newSession = await storage.createPullSession(sessionInput);
+      const sessionData = req.body;
       
+      // Ensure dates are properly parsed as Date objects
+      const processedInput = {
+        ...sessionData,
+        targetDate: sessionData.targetDate ? new Date(sessionData.targetDate) : new Date(),
+        startDate: sessionData.startDate ? new Date(sessionData.startDate) : undefined,
+        endDate: sessionData.endDate ? new Date(sessionData.endDate) : undefined
+      };
+      
+      console.log('Creating pull session with processed input:', processedInput);
+      
+      const newSession = await storage.createPullSession(processedInput);
       return res.status(201).json(newSession);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -809,12 +831,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  // Update a pull session
+  // Update a pull session with improved date handling
   apiRouter.patch("/pull-sessions/:id", async (req: Request, res: Response) => {
     try {
       const sessionId = parseInt(req.params.id);
-      const sessionInput = req.body;
-      const updatedSession = await storage.updatePullSession(sessionId, sessionInput);
+      const sessionData = req.body;
+      
+      // Process dates to ensure they're valid Date objects
+      const processedInput: any = { ...sessionData };
+      
+      if (sessionData.targetDate) {
+        processedInput.targetDate = new Date(sessionData.targetDate);
+      }
+      
+      if (sessionData.startDate) {
+        processedInput.startDate = new Date(sessionData.startDate);
+      }
+      
+      if (sessionData.endDate) {
+        processedInput.endDate = new Date(sessionData.endDate);
+      }
+      
+      console.log('Updating pull session with processed input:', processedInput);
+      
+      const updatedSession = await storage.updatePullSession(sessionId, processedInput);
       
       if (!updatedSession) {
         return res.status(404).json({ message: "Pull session not found" });
