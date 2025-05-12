@@ -20,6 +20,7 @@ import DailyPlanning from "@/pages/DailyPlanning";
 import VarianceAnalysisPage from "@/pages/VarianceAnalysisPage";
 import TaskVisualizationPage from "@/pages/TaskVisualizationPage";
 import Metrics from "@/pages/Metrics";
+import AdvancedMetrics from "@/pages/AdvancedMetrics";
 import Settings from "@/pages/Settings";
 import Login from "@/pages/Login";
 import AppLayout from "@/components/layout/AppLayout";
@@ -117,6 +118,7 @@ function App() {
                 <Route path="/ai/constraint-prediction" component={ConstraintPrediction} />
                 <Route path="/ai/risk-analysis" component={RiskAnalysis} />
                 <Route path="/metrics" component={Metrics} />
+                <Route path="/advanced-metrics" component={AdvancedMetrics} />
                 <Route path="/settings" component={Settings} />
                 <Route component={NotFound} />
               </Switch>
