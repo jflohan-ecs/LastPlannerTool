@@ -33,7 +33,7 @@ export default function ConstraintTracker() {
   const [constraintTypes] = useState<ConstraintType[]>([
     { name: "Material Delays", percentage: 35 },
     { name: "Design Issues", percentage: 25 },
-    { name: "Labor Shortage", percentage: 20 },
+    { name: "Labour Shortage", percentage: 20 },
     { name: "Permit Delays", percentage: 15 },
     { name: "Weather Issues", percentage: 5 },
   ]);

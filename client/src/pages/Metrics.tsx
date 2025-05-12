@@ -23,7 +23,7 @@ const ppcData = [
 
 // Mock data for Constraints by Type
 const constraintTypeData = [
-  { name: "Labor", value: 35 },
+  { name: "Labour", value: 35 },
   { name: "Material", value: 25 },
   { name: "Design", value: 15 },
   { name: "Permits", value: 10 },
