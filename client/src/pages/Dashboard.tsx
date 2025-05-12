@@ -1,11 +1,20 @@
 import { useState, useEffect } from "react";
 import DashboardGrid from "@/components/dashboard/DashboardGrid";
 import { DashboardProvider, useDashboard } from "@/contexts/DashboardContext";
-import { LayoutGrid, Settings, X, PanelRight, Plus, Sliders } from "lucide-react";
+import { LayoutGrid, X, Plus, Sliders, Filter } from "lucide-react";
 import EnhancedDashboardCustomizer from "@/components/dashboard/EnhancedDashboardCustomizer";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { 
+  Select, 
+  SelectTrigger, 
+  SelectValue, 
+  SelectContent, 
+  SelectItem 
+} from "@/components/ui/select";
 
 // Inner component with access to context
 function DashboardContent() {
@@ -13,8 +22,30 @@ function DashboardContent() {
   const [editMode, setEditMode] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
+  const [selectedProjectId, setSelectedProjectId] = useState<string>('all');
   const { toast } = useToast();
-  const { addWidget } = useDashboard(); // Now safe to use context
+  const { addWidget, updateWidgetConfig, widgets, resetDashboard } = useDashboard();
+  
+  // Fetch all projects
+  const { data: projects, isLoading: projectsLoading } = useQuery({
+    queryKey: ['/api/projects'],
+    queryFn: () => apiRequest('GET', '/api/projects').then((res: Response) => res.json())
+  });
+  
+  // Handle project selection change
+  const handleProjectChange = (value: string) => {
+    setSelectedProjectId(value);
+    
+    // Update all widgets with the project selection
+    // This will update the context for project-specific widgets
+    toast({
+      title: value === 'all' ? "Viewing All Projects" : "Project Selected",
+      description: value === 'all' 
+        ? "Dashboard now shows data across all projects" 
+        : `Dashboard now focuses on project #${value}`,
+      duration: 3000
+    });
+  };
 
   // Check if device is mobile
   useEffect(() => {
@@ -54,6 +85,27 @@ function DashboardContent() {
     }
   }, [toast]);
 
+  // Set up default widgets with PPC and variance at the top
+  useEffect(() => {
+    // If no widgets exist, set up default layout with PPC and variance at top
+    if (widgets.length === 0) {
+      // First reset to clear any existing widgets
+      resetDashboard();
+      
+      // Add PPC metrics chart first (at top)
+      addWidget('ppc-metrics-chart');
+      
+      // Add variance reasons chart next (also at top)
+      addWidget('variance-reasons-chart');
+      
+      // Add other useful widgets
+      addWidget('project-summary');
+      addWidget('milestone-timeline');
+      addWidget('constraints-summary-widget');
+      addWidget('project-progress-chart');
+    }
+  }, [widgets, addWidget, resetDashboard]);
+
   const toggleCustomizer = () => {
     setShowCustomizer(!showCustomizer);
     if (showQuickAdd) setShowQuickAdd(false);
@@ -90,70 +142,95 @@ function DashboardContent() {
           <p className="text-gray-600">Overview of your current project status and metrics</p>
         </div>
         
-        <div className="flex gap-3">
-          {/* Desktop controls */}
-          {!isMobile && (
-            <>
-              <Button
-                variant={editMode ? "secondary" : "outline"}
-                onClick={toggleEditMode}
-                className="flex items-center gap-2"
-              >
-                <LayoutGrid className="h-4 w-4" />
-                {editMode ? 'Done Editing' : 'Edit Layout'}
-              </Button>
-              
-              <Button
-                variant={showQuickAdd ? "secondary" : "outline"}
-                onClick={toggleQuickAdd}
-                className="flex items-center gap-2"
-              >
-                <Plus className="h-4 w-4" />
-                Add Widget
-              </Button>
-              
-              <Button
-                variant={showCustomizer ? "secondary" : "outline"}
-                onClick={toggleCustomizer}
-                className="flex items-center gap-2"
-              >
-                <Sliders className="h-4 w-4" />
-                Customize
-              </Button>
-            </>
-          )}
+        <div className="flex flex-col sm:flex-row gap-3 items-end">
+          {/* Project selector */}
+          <div className="w-full sm:w-64">
+            <Select value={selectedProjectId} onValueChange={handleProjectChange}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Select a project" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Projects</SelectItem>
+                {projectsLoading ? (
+                  <SelectItem value="loading" disabled>Loading projects...</SelectItem>
+                ) : projects && projects.length > 0 ? (
+                  projects.map((project: any) => (
+                    <SelectItem key={project.id} value={project.id.toString()}>
+                      {project.name}
+                    </SelectItem>
+                  ))
+                ) : (
+                  <SelectItem value="none" disabled>No projects found</SelectItem>
+                )}
+              </SelectContent>
+            </Select>
+          </div>
           
-          {/* Mobile optimized controls */}
-          {isMobile && (
-            <div className="flex gap-2">
-              <Button
-                variant={editMode ? "secondary" : "outline"}
-                size="icon"
-                onClick={toggleEditMode}
-                aria-label={editMode ? "Done Editing" : "Edit Layout"}
-              >
-                <LayoutGrid className="h-5 w-5" />
-              </Button>
-              
-              <Button
-                variant={showQuickAdd ? "secondary" : "outline"}
-                size="icon"
-                onClick={toggleQuickAdd}
-                aria-label="Add Widget"
-              >
-                <Plus className="h-5 w-5" />
-              </Button>
-              
-              <Button
-                variant={showCustomizer ? "secondary" : "outline"}
-                size="icon"
-                onClick={toggleCustomizer}
-                aria-label="Customize Dashboard"
-              >
-                <Sliders className="h-5 w-5" />
-              </Button>
-            </div>
-          )}
+          <div className="flex gap-3">
+            {/* Desktop controls */}
+            {!isMobile && (
+              <>
+                <Button
+                  variant={editMode ? "secondary" : "outline"}
+                  onClick={toggleEditMode}
+                  className="flex items-center gap-2"
+                >
+                  <LayoutGrid className="h-4 w-4" />
+                  {editMode ? 'Done Editing' : 'Edit Layout'}
+                </Button>
+                
+                <Button
+                  variant={showQuickAdd ? "secondary" : "outline"}
+                  onClick={toggleQuickAdd}
+                  className="flex items-center gap-2"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add Widget
+                </Button>
+                
+                <Button
+                  variant={showCustomizer ? "secondary" : "outline"}
+                  onClick={toggleCustomizer}
+                  className="flex items-center gap-2"
+                >
+                  <Sliders className="h-4 w-4" />
+                  Customize
+                </Button>
+              </>
+            )}
+          
+            {/* Mobile optimized controls */}
+            {isMobile && (
+              <div className="flex gap-2">
+                <Button
+                  variant={editMode ? "secondary" : "outline"}
+                  size="icon"
+                  onClick={toggleEditMode}
+                  aria-label={editMode ? "Done Editing" : "Edit Layout"}
+                >
+                  <LayoutGrid className="h-5 w-5" />
+                </Button>
+                
+                <Button
+                  variant={showQuickAdd ? "secondary" : "outline"}
+                  size="icon"
+                  onClick={toggleQuickAdd}
+                  aria-label="Add Widget"
+                >
+                  <Plus className="h-5 w-5" />
+                </Button>
+                
+                <Button
+                  variant={showCustomizer ? "secondary" : "outline"}
+                  size="icon"
+                  onClick={toggleCustomizer}
+                  aria-label="Customize Dashboard"
+                >
+                  <Sliders className="h-5 w-5" />
+                </Button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

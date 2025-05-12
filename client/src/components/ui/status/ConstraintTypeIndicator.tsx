@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
 export type ConstraintType = 
-  | 'labor'
+  | 'labour'
   | 'material'
   | 'design'
   | 'permit'
@@ -26,8 +26,8 @@ export const constraintTypeConfig: Record<ConstraintType, {
   icon: string,
   gradient: string
 }> = {
-  labor: { 
-    label: 'Labor', 
+  labour: { 
+    label: 'Labour', 
     color: 'bg-green-50 text-green-700 border-green-200',
     icon: 'people',
     gradient: 'from-green-500 to-green-700'
