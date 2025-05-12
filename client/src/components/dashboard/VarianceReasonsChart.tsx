@@ -45,17 +45,17 @@ const varianceData: VarianceReason[] = [
 
 // Weekly variance data - trend over time
 const weeklyVarianceData = [
-  { week: 'Week 1', labor: 5, material: 4, predecessor: 8, design: 6, weather: 2, other: 3 },
-  { week: 'Week 2', labor: 4, material: 6, predecessor: 5, design: 3, weather: 1, other: 5 },
-  { week: 'Week 3', labor: 2, material: 7, predecessor: 9, design: 4, weather: 0, other: 2 },
-  { week: 'Week 4', labor: 5, material: 3, predecessor: 6, design: 2, weather: 6, other: 1 },
-  { week: 'Week 5', labor: 3, material: 5, predecessor: 4, design: 5, weather: 3, other: 2 },
-  { week: 'Week 6', labor: 4, material: 3, predecessor: 7, design: 4, weather: 0, other: 4 },
+  { week: 'Week 1', labour: 5, material: 4, predecessor: 8, design: 6, weather: 2, other: 3 },
+  { week: 'Week 2', labour: 4, material: 6, predecessor: 5, design: 3, weather: 1, other: 5 },
+  { week: 'Week 3', labour: 2, material: 7, predecessor: 9, design: 4, weather: 0, other: 2 },
+  { week: 'Week 4', labour: 5, material: 3, predecessor: 6, design: 2, weather: 6, other: 1 },
+  { week: 'Week 5', labour: 3, material: 5, predecessor: 4, design: 5, weather: 3, other: 2 },
+  { week: 'Week 6', labour: 4, material: 3, predecessor: 7, design: 4, weather: 0, other: 4 },
 ];
 
 // Bar chart colors
 const barColors = {
-  labor: '#4f46e5',
+  labour: '#4f46e5',
   material: '#06b6d4',
   predecessor: '#8b5cf6',
   design: '#d946ef',
@@ -282,7 +282,7 @@ export default function VarianceReasonsChart() {
                   <YAxis tick={{ fontSize: 12 }} />
                   <Tooltip content={<CustomTrendTooltip />} />
                   <Legend />
-                  <Bar dataKey="labor" stackId="a" fill={barColors.labor} name="Labor" />
+                  <Bar dataKey="labour" stackId="a" fill={barColors.labour} name="Labour" />
                   <Bar dataKey="material" stackId="a" fill={barColors.material} name="Material" />
                   <Bar dataKey="predecessor" stackId="a" fill={barColors.predecessor} name="Predecessor" />
                   <Bar dataKey="design" stackId="a" fill={barColors.design} name="Design" />

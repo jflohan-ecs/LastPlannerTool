@@ -416,7 +416,7 @@ export default function LookaheadPlanning() {
     resolver: zodResolver(constraintSchema),
     defaultValues: {
       description: '',
-      type: 'labor',
+      type: 'labour',
       taskId: parseInt(projectId),
       status: 'in_progress',
       assignedTo: null,
@@ -430,7 +430,7 @@ export default function LookaheadPlanning() {
     if (isAddConstraintDialogOpen && selectedTask) {
       constraintForm.reset({
         description: '',
-        type: 'labor',
+        type: 'labour',
         taskId: selectedTask.id,
         status: 'in_progress',
         assignedTo: null,
