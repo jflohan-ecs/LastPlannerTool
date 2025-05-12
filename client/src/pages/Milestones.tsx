@@ -562,30 +562,91 @@ export default function Milestones() {
     setImportErrors([]);
     
     if (importType === 'excel') {
-      // Handle Excel file
+      // Handle Excel file with improved error handling
       const reader = new FileReader();
       reader.onload = (e) => {
         try {
           console.log('Excel file loaded, processing workbook...');
           const data = e.target?.result;
-          const workbook = XLSX.read(data, { type: 'binary' });
-          const sheetName = workbook.SheetNames[0];
+          const workbook = XLSX.read(data, { type: 'array' }); // Try array type instead of binary
+          
+          // Debug information
+          console.log('Workbook sheets:', workbook.SheetNames);
+          
+          // Look for "Milestones" sheet or use the first sheet
+          let sheetName = workbook.SheetNames.find(name => 
+            name.toLowerCase().includes('milestone')) || workbook.SheetNames[0];
+          
           console.log('Reading from sheet:', sheetName);
           const worksheet = workbook.Sheets[sheetName];
-          const jsonData = XLSX.utils.sheet_to_json(worksheet);
-          console.log(`Parsed ${jsonData.length} rows from Excel`);
           
-          if (jsonData.length === 0) {
+          // More detailed debugging
+          console.log('Worksheet range:', worksheet['!ref']);
+          
+          // Try different parsing approaches
+          let jsonData = [];
+          
+          try {
+            // First try with header row
+            jsonData = XLSX.utils.sheet_to_json(worksheet, { 
+              header: 'A',
+              blankrows: false,
+              defval: ""
+            });
+            
+            // If we got data with header row approach, process it
+            if (jsonData.length > 1) {
+              // Remove header row
+              jsonData.shift();
+              console.log(`Parsed ${jsonData.length} rows from Excel (with header)`);
+            } else {
+              // Try again with column names
+              jsonData = XLSX.utils.sheet_to_json(worksheet, { 
+                defval: "",
+                blankrows: false
+              });
+              console.log(`Parsed ${jsonData.length} rows from Excel (with column names)`);
+            }
+          } catch (parseError) {
+            console.error('Error in first parse attempt, trying alternative:', parseError);
+            // Fall back to basic parsing
+            jsonData = XLSX.utils.sheet_to_json(worksheet, { 
+              header: 1,
+              blankrows: false,
+              defval: ""
+            });
+            
+            // Convert array format to object format with proper typing
+            if (jsonData.length > 1) {
+              const headers = jsonData[0] as string[];
+              const rowsData = jsonData.slice(1) as any[][];
+              
+              jsonData = rowsData.map((row: any[]) => {
+                const obj: Record<string, any> = {};
+                headers.forEach((header: string, i: number) => {
+                  if (header) obj[header] = row[i] || "";
+                });
+                return obj;
+              });
+            }
+            console.log(`Parsed ${jsonData.length} rows from Excel (fallback method)`);
+          }
+          
+          if (!jsonData || jsonData.length === 0) {
             console.log('No data found in Excel, creating demo data');
+            setImportErrors(['No valid data found in Excel file. Using demo milestones instead.']);
             const demoData = createDemoMilestones();
             processImportedData(demoData);
             return;
           }
           
+          // Log the first item to help with debugging
+          console.log('First data item:', jsonData[0]);
+          
           processImportedData(jsonData);
         } catch (error) {
           console.error('Error parsing Excel file:', error);
-          setImportErrors(['Failed to parse Excel file. Please check the format.']);
+          setImportErrors([`Failed to parse Excel file: ${(error as Error).message || 'Unknown error'}. Using demo milestones instead.`]);
           
           // Create demo data even on error
           console.log('Creating demo data after Excel parsing error');
@@ -593,7 +654,7 @@ export default function Milestones() {
           processImportedData(demoData);
         }
       };
-      reader.readAsBinaryString(file);
+      reader.readAsArrayBuffer(file);
     } else {
       // Handle CSV file
       console.log('Processing CSV file with PapaParse...');
