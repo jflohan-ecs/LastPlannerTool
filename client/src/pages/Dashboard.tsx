@@ -101,7 +101,7 @@ function DashboardContent() {
       // Add other useful widgets
       addWidget('project-summary');
       addWidget('milestone-timeline');
-      addWidget('constraints-summary-widget');
+      addWidget('constraints-summary');
       addWidget('project-progress-chart');
     }
   }, [widgets, addWidget, resetDashboard]);

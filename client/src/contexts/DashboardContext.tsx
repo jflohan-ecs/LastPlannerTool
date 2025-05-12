@@ -70,7 +70,7 @@ const defaultWidgets: WidgetConfig[] = [
     type: 'milestone-timeline',
     title: 'Milestone Timeline',
     size: 'large',
-    position: { x: 0, y: 1 },
+    position: { x: 0, y: 2 },
     visible: true,
     config: {
       projectId: undefined,
@@ -164,7 +164,7 @@ const defaultWidgets: WidgetConfig[] = [
     type: 'constraints-summary',
     title: 'Constraints Summary',
     size: 'medium',
-    position: { x: 0, y: 4 },
+    position: { x: 0, y: 3 },
     visible: true,
     config: {
       groupBy: 'type',
