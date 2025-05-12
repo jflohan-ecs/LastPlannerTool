@@ -33,7 +33,7 @@ interface VarianceReason {
 
 // Mock variance data - would be real data from API in production
 const varianceData: VarianceReason[] = [
-  { name: 'Labor', value: 18, color: '#4f46e5' },
+  { name: 'Labour', value: 18, color: '#4f46e5' },
   { name: 'Material', value: 25, color: '#06b6d4' },
   { name: 'Equipment', value: 12, color: '#0ea5e9' },
   { name: 'Predecessor', value: 35, color: '#8b5cf6' },

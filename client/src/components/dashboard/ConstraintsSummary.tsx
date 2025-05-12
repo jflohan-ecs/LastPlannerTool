@@ -10,7 +10,7 @@ export default function ConstraintsSummary() {
     inProgress: 12,
     blocked: 4,
     byType: [
-      { type: 'labor', count: 5, resolvedCount: 2 },
+      { type: 'labour', count: 5, resolvedCount: 2 },
       { type: 'material', count: 7, resolvedCount: 3 },
       { type: 'design', count: 4, resolvedCount: 1 },
       { type: 'permit', count: 3, resolvedCount: 2 },
@@ -19,7 +19,7 @@ export default function ConstraintsSummary() {
     recentlyResolved: [
       { id: '1', description: 'Steel delivery delayed', type: 'material' },
       { id: '2', description: 'Missing structural drawings', type: 'design' },
-      { id: '3', description: 'Electrical crew unavailable', type: 'labor' }
+      { id: '3', description: 'Electrical crew unavailable', type: 'labour' }
     ]
   };
 
@@ -31,7 +31,7 @@ export default function ConstraintsSummary() {
   // Get type color
   const getTypeColor = (type: string) => {
     const colors: { [key: string]: string } = {
-      labor: 'bg-blue-500',
+      labour: 'bg-blue-500',
       material: 'bg-amber-500',
       design: 'bg-purple-500',
       permit: 'bg-green-500',
