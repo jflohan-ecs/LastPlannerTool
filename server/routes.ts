@@ -805,23 +805,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  // Create a new pull session with better date handling
+  // Create a new pull session with improved data handling
   apiRouter.post("/pull-sessions", async (req: Request, res: Response) => {
     try {
       const sessionData = req.body;
+      console.log('Received pull session data:', JSON.stringify(sessionData));
       
-      // Ensure dates are properly parsed as Date objects
-      const processedInput = {
-        ...sessionData,
-        targetDate: sessionData.targetDate ? new Date(sessionData.targetDate) : new Date(),
-        startDate: sessionData.startDate ? new Date(sessionData.startDate) : undefined,
-        endDate: sessionData.endDate ? new Date(sessionData.endDate) : undefined
+      // Create a new cleaned object with only the fields we need
+      const cleanedInput: any = {
+        name: sessionData.name,
+        projectId: sessionData.projectId,
+        timeHorizon: sessionData.timeHorizon || 'weekly_work_plan',
+        description: sessionData.description || null,
+        status: 'draft' // Default status for new sessions
       };
       
-      console.log('Creating pull session with processed input:', processedInput);
+      // Process dates properly
+      if (sessionData.targetDate) {
+        cleanedInput.targetDate = new Date(sessionData.targetDate);
+      } else {
+        cleanedInput.targetDate = new Date();
+      }
       
-      const newSession = await storage.createPullSession(processedInput);
-      return res.status(201).json(newSession);
+      if (sessionData.startDate) {
+        cleanedInput.startDate = new Date(sessionData.startDate);
+      }
+      
+      if (sessionData.endDate) {
+        cleanedInput.endDate = new Date(sessionData.endDate);
+      }
+      
+      // Handle milestone ID properly
+      if (sessionData.milestoneId && sessionData.milestoneId !== null) {
+        cleanedInput.milestoneId = parseInt(sessionData.milestoneId);
+      } else {
+        // If null or undefined, don't include the field
+        cleanedInput.milestoneId = null;
+      }
+      
+      console.log('Creating pull session with cleaned input:', cleanedInput);
+      
+      try {
+        const newSession = await storage.createPullSession(cleanedInput);
+        return res.status(201).json(newSession);
+      } catch (dbError) {
+        console.error('Database error creating pull session:', dbError);
+        return res.status(500).json({ 
+          message: "Database error creating pull session", 
+          details: dbError.message 
+        });
+      }
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ errors: error.format() });
