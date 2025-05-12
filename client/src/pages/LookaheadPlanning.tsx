@@ -385,8 +385,8 @@ export default function LookaheadPlanning() {
       include = include && task.assignedTo === currentFilters.assignee;
     }
     
-    // Filter by trade if specified
-    if (currentFilters.trade && task.tradeId) {
+    // Filter by trade if specified and not "all_trades"
+    if (currentFilters.trade && currentFilters.trade !== "all_trades" && task.tradeId) {
       include = include && task.tradeId.toString() === currentFilters.trade;
     }
     
@@ -573,7 +573,7 @@ export default function LookaheadPlanning() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="">All Trades</SelectItem>
+                              <SelectItem value="all_trades">All Trades</SelectItem>
                               {trades && trades.map((trade: any) => (
                                 <SelectItem key={trade.id} value={trade.id.toString()}>
                                   {trade.name}
