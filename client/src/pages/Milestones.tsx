@@ -324,16 +324,58 @@ export default function Milestones() {
       setDetectedFields(['name', 'start', 'finish', 'duration', 'percentComplete']);
       setCurrentWizardStep(2);
     } else if (fileType === 'p6') {
-      // For Primavera P6, we would need a server-side handler
-      toast({
-        title: "Primavera P6 Import",
-        description: "Primavera P6 import requires server-side processing. Please follow the wizard to map your data.",
-      });
-      setDetectedFields(['taskName', 'startDate', 'endDate', 'duration', 'status']);
-      setCurrentWizardStep(2);
+      // Handle P6 file upload
+      handleP6FileUpload(file);
     }
   };
 
+  // Function to handle P6 file uploads
+  const handleP6FileUpload = async (file: File) => {
+    try {
+      // Create a FormData object to send the file
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('projectId', projectId?.toString() || '');
+      
+      // Show loading toast
+      toast({
+        title: "Processing P6 File",
+        description: "Uploading and processing your Primavera P6 file...",
+      });
+      
+      // Upload the file to the server
+      const response = await fetch('/api/import/p6', {
+        method: 'POST',
+        body: formData,
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to import P6 file');
+      }
+      
+      const result = await response.json();
+      
+      // Show success message
+      toast({
+        title: "Import Successful",
+        description: `Successfully imported ${result.results.milestones.imported} milestones from P6 file.`,
+      });
+      
+      // Refresh the milestone list
+      refetch();
+      
+    } catch (error) {
+      console.error('Error importing P6 file:', error);
+      // Show error message
+      toast({
+        title: "Import Failed",
+        description: error instanceof Error ? error.message : "Failed to import P6 file",
+        variant: "destructive",
+      });
+    }
+  };
+  
   // Create mutation
   const createMutation = useMutation({
     mutationFn: (newMilestone: MilestoneFormValues) => 
