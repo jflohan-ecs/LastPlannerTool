@@ -303,33 +303,7 @@ export default function Milestones() {
     return 'excel';
   };
   
-  // Enhanced file upload handler that detects file type
-  const handleWizardFileUpload = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    
-    setImportErrors([]);
-    const fileType = detectFileType(file);
-    
-    if (fileType === 'excel' || fileType === 'csv') {
-      // Process Excel and CSV as before
-      handleFileUpload(event);
-    } else if (fileType === 'msproject') {
-      // For MS Project, we would need a server-side handler
-      // This is a simplified version that shows an info message
-      toast({
-        title: "MS Project Import",
-        description: "MS Project (.mpp) import requires server-side processing. Please follow the wizard to map your data.",
-      });
-      setDetectedFields(['name', 'start', 'finish', 'duration', 'percentComplete']);
-      setCurrentWizardStep(2);
-    } else if (fileType === 'p6') {
-      // Handle P6 file upload
-      handleP6FileUpload(file);
-    }
-  };
-
-  // Function to handle P6 file uploads
+  // Implementation of handleP6FileUpload
   const handleP6FileUpload = async (file: File) => {
     try {
       // Create a FormData object to send the file
@@ -363,7 +337,7 @@ export default function Milestones() {
       });
       
       // Refresh the milestone list
-      refetch();
+      queryClient.invalidateQueries({ queryKey: ['/api/projects', parseInt(projectId), 'milestones'] });
       
     } catch (error) {
       console.error('Error importing P6 file:', error);
@@ -373,6 +347,32 @@ export default function Milestones() {
         description: error instanceof Error ? error.message : "Failed to import P6 file",
         variant: "destructive",
       });
+    }
+  };
+
+  // Enhanced file upload handler that detects file type
+  const handleWizardFileUpload = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    
+    setImportErrors([]);
+    const fileType = detectFileType(file);
+    
+    if (fileType === 'excel' || fileType === 'csv') {
+      // Process Excel and CSV as before
+      handleFileUpload(event);
+    } else if (fileType === 'msproject') {
+      // For MS Project, we would need a server-side handler
+      // This is a simplified version that shows an info message
+      toast({
+        title: "MS Project Import",
+        description: "MS Project (.mpp) import requires server-side processing. Please follow the wizard to map your data.",
+      });
+      setDetectedFields(['name', 'start', 'finish', 'duration', 'percentComplete']);
+      setCurrentWizardStep(2);
+    } else if (fileType === 'p6') {
+      // Handle P6 file upload
+      handleP6FileUpload(file);
     }
   };
   
