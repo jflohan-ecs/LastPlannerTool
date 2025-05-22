@@ -74,13 +74,9 @@ export default function Sidebar({ isOpen, toggleSidebar, userName = 'Guest', onL
       >
         {/* Header */}
         <div className="flex flex-col items-center p-3 border-b border-slate-700">
-          <div className="w-full bg-white rounded px-2 py-1">
-            <img 
-              src="/effectus-logo.jpg" 
-              alt="Effectus" 
-              className="w-full h-auto"
-              style={{ transform: 'scale(0.95)' }}
-            />
+          <div className="w-full text-center py-2">
+            <h1 className="text-xl font-bold text-white">Last Planner System</h1>
+            <p className="text-sm text-slate-300">Production Management</p>
           </div>
           <button 
             onClick={toggleSidebar}
