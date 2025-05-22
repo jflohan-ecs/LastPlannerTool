@@ -585,7 +585,7 @@ export default function PullPlanning() {
         ["5. Description (Optional):", "Additional details about the task, any constraints or special requirements"],
         ["6. Color (Optional):", "Color class for visual categorization (e.g., bg-blue-100, bg-green-100)"],
         [""],
-        ["vPlanner Best Practices:"],
+        ["Pull Planning Best Practices:"],
         ["- Work backward from the milestone or target date"],
         ["- Focus on handoffs between trades"],
         ["- Clearly define who is responsible for each task"],
@@ -1953,7 +1953,7 @@ export default function PullPlanning() {
           <div className="bg-blue-50 p-4 rounded-md border-l-4 border-blue-400 mb-5">
             <h4 className="text-sm font-medium text-blue-700 flex items-center mb-2">
               <CalendarIcon className="mr-2 h-4 w-4" /> 
-              vPlanner Session Best Practices
+              Pull Planning Session Best Practices
             </h4>
             <ul className="text-xs text-blue-700 space-y-1.5 pl-5 list-disc">
               <li><span className="font-medium">Use milestones</span> as anchors for your pull planning sessions</li>
