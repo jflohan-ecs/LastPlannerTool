@@ -34,14 +34,14 @@ const upload = multer({
     },
   }),
   fileFilter: (req, file, cb) => {
-    // Accept xer files and xml files (P6 exports)
+    // Accept xer, xml (P6 exports) and xlsx, xls (Excel files)
     const ext = path.extname(file.originalname).toLowerCase();
     console.log("File extension:", ext);
-    if (ext === '.xer' || ext === '.xml') {
+    if (ext === '.xer' || ext === '.xml' || ext === '.xlsx' || ext === '.xls') {
       return cb(null, true);
     }
     console.log("Invalid file extension");
-    cb(new Error('Only .xer and .xml files are allowed'));
+    cb(new Error('Only .xer, .xml, .xlsx, and .xls files are allowed'));
   },
   limits: {
     fileSize: 50 * 1024 * 1024, // 50MB limit
@@ -1242,15 +1242,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       try {
-        // Parse XER file
-        console.log("Parsing XER file...");
-        const xerData = await parseXERFile(filePath);
-        console.log("XER data parsed successfully:", 
-          `Found ${xerData.tasks.length} tasks and ${xerData.milestones.length} milestones`);
+        let milestones: any[] = [];
+        let tasks: any[] = [];
         
-        // Convert to system format
-        console.log("Converting to system format...");
-        const { milestones, tasks } = convertXERToSystemFormat(xerData, projectId);
+        // Determine file type and parse accordingly
+        const fileExtension = path.extname(req.file.originalname).toLowerCase();
+        
+        if (fileExtension === '.xlsx' || fileExtension === '.xls') {
+          // Parse Excel file
+          console.log("Parsing Excel file...");
+          const XLSX = require('xlsx');
+          const workbook = XLSX.readFile(filePath);
+          const sheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[sheetName];
+          const data = XLSX.utils.sheet_to_json(worksheet);
+          
+          console.log("Excel data parsed successfully:", `Found ${data.length} rows`);
+          
+          // Convert Excel data to milestones
+          milestones = data.map((row: any, index: number) => {
+            // Try different column name variations for milestone data
+            const name = row['Name'] || row['Milestone'] || row['Activity'] || row['Task'] || `Milestone ${index + 1}`;
+            const description = row['Description'] || row['Notes'] || '';
+            const dateField = row['Date'] || row['Due Date'] || row['Finish'] || row['End Date'] || new Date();
+            
+            // Parse date - handle various formats
+            let date = new Date();
+            if (dateField) {
+              if (typeof dateField === 'number') {
+                // Excel serial date
+                date = new Date((dateField - 25569) * 86400 * 1000);
+              } else {
+                date = new Date(dateField);
+              }
+            }
+            
+            return {
+              name: String(name),
+              date: isNaN(date.getTime()) ? new Date() : date,
+              status: 'planned' as 'planned',
+              description: String(description),
+              projectId,
+              priority: index + 1
+            };
+          });
+          
+        } else if (fileExtension === '.xer' || fileExtension === '.xml') {
+          // Parse XER/XML file (existing functionality)
+          console.log("Parsing XER file...");
+          const xerData = await parseXERFile(filePath);
+          console.log("XER data parsed successfully:", 
+            `Found ${xerData.tasks.length} tasks and ${xerData.milestones.length} milestones`);
+          
+          // Convert to system format
+          console.log("Converting to system format...");
+          const converted = convertXERToSystemFormat(xerData, projectId);
+          milestones = converted.milestones;
+          tasks = converted.tasks;
+        } else {
+          throw new Error('Unsupported file format');
+        }
         
         // Store results
         const importResults = {
@@ -1263,58 +1314,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
             imported: 0
           }
         };
-        
-        // Generate sample milestones if none found
-        if (milestones.length === 0) {
-          console.log("No milestones found in file, creating sample milestones for testing");
-          // Add three sample milestones for testing
-          milestones.push({
-            name: "Sample Milestone 1",
-            date: new Date(),
-            status: 'planned' as 'planned',
-            description: "Generated sample milestone for testing",
-            projectId,
-            priority: 1
-          });
-          importResults.milestones.total = milestones.length;
-        }
-        
-        // If no milestones were found, create demo milestones
-        if (milestones.length === 0) {
-          console.log("No milestones found in imported file. Creating demo milestones...");
-          
-          // Add demo milestones for visualization
-          const today = new Date();
-          const demoMilestones: any[] = [
-            {
-              name: "Project Start",
-              date: new Date(today.getFullYear(), today.getMonth(), today.getDate()),
-              status: "planned",
-              description: "Created from P6 import - Project start milestone",
-              projectId,
-              priority: 1
-            },
-            {
-              name: "Design Complete",
-              date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 30),
-              status: "planned",
-              description: "Created from P6 import - Design phase milestone",
-              projectId,
-              priority: 2
-            },
-            {
-              name: "Project Handover",
-              date: new Date(today.getFullYear(), today.getMonth() + 3, today.getDate()),
-              status: "planned",
-              description: "Created from P6 import - Project completion milestone",
-              projectId,
-              priority: 3
-            }
-          ];
-          
-          milestones.push(...demoMilestones);
-          importResults.milestones.total = milestones.length;
-        }
         
         // Import milestones
         console.log("Importing milestones to database...");
