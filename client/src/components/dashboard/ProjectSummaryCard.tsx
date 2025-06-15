@@ -184,9 +184,11 @@ export default function ProjectSummaryCard() {
           </div>
           <div className="mt-2">
             <p className="text-xs text-gray-500">Current Phase</p>
-            <p className="text-sm font-semibold">
-              {phasesLoading ? <Skeleton className="h-4 w-24" /> : getActivePhase()}
-            </p>
+            {phasesLoading ? (
+              <Skeleton className="h-4 w-24" />
+            ) : (
+              <p className="text-sm font-semibold">{getActivePhase()}</p>
+            )}
           </div>
         </div>
         
@@ -199,23 +201,23 @@ export default function ProjectSummaryCard() {
           </div>
           <div>
             <p className="text-xs text-gray-500">Tasks Ready</p>
-            <p className="text-sm font-semibold">
-              {tasksLoading ? (
-                <Skeleton className="h-4 w-12 inline-block" />
-              ) : (
-                `${tasks?.filter((t: any) => t.status === 'ready').length || 0} of ${tasks?.length || 0}`
-              )}
-            </p>
+            {tasksLoading ? (
+              <Skeleton className="h-4 w-12" />
+            ) : (
+              <p className="text-sm font-semibold">
+                {`${tasks?.filter((t: any) => t.status === 'ready').length || 0} of ${tasks?.length || 0}`}
+              </p>
+            )}
           </div>
           <div className="mt-2">
             <p className="text-xs text-gray-500">Open Constraints</p>
-            <p className="text-sm font-semibold">
-              {constraintsLoading ? (
-                <Skeleton className="h-4 w-12 inline-block" />
-              ) : (
-                constraints?.filter((c: any) => c.status !== 'resolved').length || 0
-              )}
-            </p>
+            {constraintsLoading ? (
+              <Skeleton className="h-4 w-12" />
+            ) : (
+              <p className="text-sm font-semibold">
+                {constraints?.filter((c: any) => c.status !== 'resolved').length || 0}
+              </p>
+            )}
           </div>
         </div>
         
