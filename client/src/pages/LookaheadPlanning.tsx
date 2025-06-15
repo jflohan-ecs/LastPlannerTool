@@ -416,12 +416,12 @@ export default function LookaheadPlanning() {
     resolver: zodResolver(constraintSchema),
     defaultValues: {
       description: '',
-      type: 'labour',
-      taskId: parseInt(projectId),
-      status: 'in_progress',
-      assignedTo: null,
+      type: 'labor',
+      taskId: parseInt(projectId || '0'),
+      status: 'blocked',
+      assignedTo: '',
       dueDate: undefined,
-      resolution: null
+      resolution: ''
     }
   });
 
@@ -430,12 +430,12 @@ export default function LookaheadPlanning() {
     if (isAddConstraintDialogOpen && selectedTask) {
       constraintForm.reset({
         description: '',
-        type: 'labour',
+        type: 'labor',
         taskId: selectedTask.id,
-        status: 'in_progress',
-        assignedTo: null,
+        status: 'blocked',
+        assignedTo: '',
         dueDate: undefined,
-        resolution: null
+        resolution: ''
       });
     }
   }, [isAddConstraintDialogOpen, selectedTask, constraintForm]);
