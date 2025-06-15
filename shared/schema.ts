@@ -207,7 +207,9 @@ export const insertTaskDependencySchema = createInsertSchema(taskDependencies).o
 export const insertMakeReadyProcessTypeSchema = createInsertSchema(makeReadyProcessTypes).omit({ id: true });
 export const insertMakeReadyWorkflowSchema = createInsertSchema(makeReadyWorkflows).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertMakeReadyChecklistSchema = createInsertSchema(makeReadyChecklist).omit({ id: true, createdAt: true, updatedAt: true });
-export const insertConstraintSchema = createInsertSchema(constraints).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertConstraintSchema = createInsertSchema(constraints).omit({ id: true, createdAt: true, updatedAt: true }).extend({
+  dueDate: z.coerce.date().optional()
+});
 export const insertCommitmentSchema = createInsertSchema(commitments).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertVarianceLogSchema = createInsertSchema(varianceLogs).omit({ id: true, createdAt: true });
 
