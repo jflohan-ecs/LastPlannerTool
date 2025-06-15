@@ -848,11 +848,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       try {
         const newSession = await storage.createPullSession(cleanedInput);
         return res.status(201).json(newSession);
-      } catch (dbError) {
+      } catch (dbError: any) {
         console.error('Database error creating pull session:', dbError);
         return res.status(500).json({ 
           message: "Database error creating pull session", 
-          details: dbError.message 
+          details: dbError?.message || 'Unknown database error'
         });
       }
     } catch (error) {
@@ -1126,11 +1126,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const predictions = await predictConstraints(projectData);
       
       return res.status(200).json(predictions);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error predicting constraints:", error);
       return res.status(500).json({ 
         message: "Failed to predict constraints", 
-        error: error.message 
+        error: error?.message || 'Unknown error'
       });
     }
   });

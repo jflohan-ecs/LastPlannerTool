@@ -349,6 +349,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Pull Planning Sessions
+  async getPullSessions(): Promise<PullSession[]> {
+    return await db
+      .select()
+      .from(pullSessions);
+  }
+
   async getPullSessionsByProject(projectId: number): Promise<PullSession[]> {
     return await db
       .select()
@@ -395,6 +401,14 @@ export class DatabaseStorage implements IStorage {
       .orderBy(pullTasks.order);
   }
   
+  async getPullTask(id: number): Promise<PullTask | undefined> {
+    const [task] = await db
+      .select()
+      .from(pullTasks)
+      .where(eq(pullTasks.id, id));
+    return task;
+  }
+
   async createPullTask(task: InsertPullTask): Promise<PullTask> {
     const [createdTask] = await db
       .insert(pullTasks)
