@@ -29,6 +29,8 @@ interface DashboardContextProps {
   expandedWidgets: string[];
   currentTheme: DashboardTheme;
   availableThemes: DashboardTheme[];
+  selectedProjectId: string | null;
+  setSelectedProjectId: (projectId: string | null) => void;
   addWidget: (widgetType: string) => void;
   removeWidget: (id: string) => void;
   updateWidgetPosition: (id: string, position: { x: number; y: number }) => void;
@@ -417,6 +419,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [expandedWidgets, setExpandedWidgets] = useState<string[]>([]);
   const [currentTheme, setCurrentTheme] = useState<DashboardTheme>(defaultThemes[0]);
   const [availableThemes, setAvailableThemes] = useState<DashboardTheme[]>(defaultThemes);
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   
   // Initialize widgets from localStorage or use defaults
   useEffect(() => {
@@ -643,6 +646,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         expandedWidgets,
         currentTheme,
         availableThemes,
+        selectedProjectId,
+        setSelectedProjectId,
         addWidget,
         removeWidget,
         updateWidgetPosition,

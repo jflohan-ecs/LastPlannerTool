@@ -22,9 +22,8 @@ function DashboardContent() {
   const [editMode, setEditMode] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
-  const [selectedProjectId, setSelectedProjectId] = useState<string>('all');
   const { toast } = useToast();
-  const { addWidget, updateWidgetConfig, widgets, resetDashboard } = useDashboard();
+  const { addWidget, updateWidgetConfig, widgets, resetDashboard, selectedProjectId, setSelectedProjectId } = useDashboard();
   
   // Fetch all projects
   const { data: projects, isLoading: projectsLoading } = useQuery({
@@ -34,15 +33,16 @@ function DashboardContent() {
   
   // Handle project selection change
   const handleProjectChange = (value: string) => {
-    setSelectedProjectId(value);
+    setSelectedProjectId(value === 'all' ? null : value);
     
-    // Update all widgets with the project selection
-    // This will update the context for project-specific widgets
+    // Find the selected project to show its name
+    const selectedProject = projects?.find((p: any) => p.id.toString() === value);
+    
     toast({
       title: value === 'all' ? "Viewing All Projects" : "Project Selected",
       description: value === 'all' 
         ? "Dashboard now shows data across all projects" 
-        : `Dashboard now focuses on project #${value}`,
+        : `Dashboard now focuses on ${selectedProject?.name || 'selected project'}`,
       duration: 3000
     });
   };
@@ -145,7 +145,7 @@ function DashboardContent() {
         <div className="flex flex-col sm:flex-row gap-3 items-end">
           {/* Project selector */}
           <div className="w-full sm:w-64">
-            <Select value={selectedProjectId} onValueChange={handleProjectChange}>
+            <Select value={selectedProjectId || 'all'} onValueChange={handleProjectChange}>
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select a project" />
               </SelectTrigger>
