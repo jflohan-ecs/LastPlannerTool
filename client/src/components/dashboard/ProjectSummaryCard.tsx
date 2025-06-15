@@ -7,9 +7,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { useLocation } from "wouter";
 import { format } from "date-fns";
+import { useDashboard } from "@/contexts/DashboardContext";
 
 export default function ProjectSummaryCard() {
   const [_, setLocation] = useLocation();
+  const { selectedProjectId: contextProjectId } = useDashboard();
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
   
   // Fetch all projects
@@ -18,12 +20,16 @@ export default function ProjectSummaryCard() {
     queryFn: () => apiRequest('GET', '/api/projects').then(res => res.json())
   });
   
-  // Set first project as selected if none selected yet
+  // Update local state when context changes or set first project as default
   useEffect(() => {
-    if (projects?.length > 0 && !selectedProjectId) {
+    if (contextProjectId) {
+      // Use project from dashboard context
+      setSelectedProjectId(parseInt(contextProjectId));
+    } else if (projects?.length > 0 && !selectedProjectId) {
+      // Default to first project if no context selection
       setSelectedProjectId(projects[0].id);
     }
-  }, [projects, selectedProjectId]);
+  }, [contextProjectId, projects, selectedProjectId]);
   
   // Fetch tasks for the selected project
   const { data: tasks, isLoading: tasksLoading } = useQuery({
