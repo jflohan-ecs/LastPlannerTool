@@ -151,12 +151,12 @@ const ConstraintStatusBadge = ({ status }: { status: string }) => {
   );
 };
 
-// Constraint form schema
+// Constraint form schema - Updated to match database enums
 const constraintSchema = z.object({
   description: z.string().min(3, { message: 'Description is required' }),
-  type: z.enum(['labour', 'material', 'design', 'permit', 'predecessor', 'access', 'tools', 'environment', 'other']),
+  type: z.enum(['labor', 'material', 'design', 'permit', 'predecessor', 'access', 'tools', 'environment', 'other']),
   taskId: z.number(),
-  status: z.enum(['in_progress', 'blocked', 'resolved']).default('in_progress'),
+  status: z.enum(['blocked', 'in_progress', 'resolved']).default('blocked'),
   assignedTo: z.string().nullable().optional(),
   dueDate: z.date().optional(),
   resolution: z.string().nullable().optional(),

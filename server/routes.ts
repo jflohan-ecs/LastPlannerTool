@@ -590,14 +590,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   apiRouter.post("/constraints", async (req: Request, res: Response) => {
     try {
+      console.log("Constraint creation request body:", req.body);
       const constraintInput = insertConstraintSchema.parse(req.body);
       const constraint = await storage.createConstraint(constraintInput);
       return res.status(201).json(constraint);
-    } catch (error) {
+    } catch (error: any) {
+      console.error("Constraint creation error:", error);
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ errors: error.format() });
+        console.error("Validation errors:", error.format());
+        return res.status(400).json({ 
+          message: "Validation failed", 
+          errors: error.format(),
+          details: error.issues 
+        });
       }
-      return res.status(500).json({ message: "Failed to create constraint" });
+      return res.status(500).json({ 
+        message: "Failed to create constraint",
+        error: error?.message || 'Unknown error'
+      });
     }
   });
   
