@@ -1165,11 +1165,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const analysis = await analyzeRisks(tasksWithDetails);
       
       return res.status(200).json(analysis);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error analyzing risks:", error);
       return res.status(500).json({ 
         message: "Failed to analyze risks", 
-        error: error.message 
+        error: error?.message || 'Unknown error'
       });
     }
   });
@@ -1275,11 +1275,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           
           // Add demo milestones for visualization
           const today = new Date();
-          const demoMilestones = [
+          const demoMilestones: any[] = [
             {
               name: "Project Start",
               date: new Date(today.getFullYear(), today.getMonth(), today.getDate()),
-              status: 'planned', // Use planned status for all demo milestones
+              status: "planned",
               description: "Created from P6 import - Project start milestone",
               projectId,
               priority: 1
@@ -1287,7 +1287,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             {
               name: "Design Complete",
               date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 30),
-              status: 'planned',
+              status: "planned",
               description: "Created from P6 import - Design phase milestone",
               projectId,
               priority: 2
@@ -1295,7 +1295,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             {
               name: "Project Handover",
               date: new Date(today.getFullYear(), today.getMonth() + 3, today.getDate()),
-              status: 'planned',
+              status: "planned",
               description: "Created from P6 import - Project completion milestone",
               projectId,
               priority: 3
