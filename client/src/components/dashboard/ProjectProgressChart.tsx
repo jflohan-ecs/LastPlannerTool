@@ -1,4 +1,7 @@
 import React, { useState } from 'react';
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useDashboard } from "@/contexts/DashboardContext";
 import { 
   AreaChart, 
   Area, 
@@ -170,21 +173,77 @@ export default function ProjectProgressChart() {
   const [displayMetric, setDisplayMetric] = useState<'incremental' | 'cumulative'>('cumulative');
   const [dataRange, setDataRange] = useState<string>('all');
   
-  // Get the appropriate data based on timespan
-  const getDataByTimespan = () => {
-    switch (timespan) {
-      case 'monthly':
-        return generateMonthlyData(24);
-      case 'quarterly':
-        return generateQuarterlyData(12);
-      case 'yearly':
-        return generateYearlyData(5);
-      default:
-        return generateMonthlyData(24);
+  const { selectedProjectId } = useDashboard();
+  
+  // Fetch all projects
+  const { data: projects } = useQuery({
+    queryKey: ['/api/projects'],
+    queryFn: () => apiRequest('GET', '/api/projects').then(res => res.json())
+  });
+  
+  // Fetch tasks for the selected project or all projects
+  const { data: tasks } = useQuery({
+    queryKey: selectedProjectId ? ['/api/projects', selectedProjectId, 'tasks'] : ['/api/tasks'],
+    queryFn: () => {
+      if (selectedProjectId) {
+        return apiRequest('GET', `/api/projects/${selectedProjectId}/tasks`).then(res => res.json());
+      } else {
+        // For "All Projects", we need to fetch tasks for each project
+        return Promise.all(
+          (projects || []).map((project: any) =>
+            apiRequest('GET', `/api/projects/${project.id}/tasks`).then(res => res.json())
+          )
+        ).then(results => results.flat());
+      }
+    },
+    enabled: !selectedProjectId || !!selectedProjectId
+  });
+  
+  // Generate progress data from real tasks
+  const generateRealProgressData = (): ProgressDataPoint[] => {
+    if (!tasks || tasks.length === 0) {
+      // Show current date with zero values when no tasks exist
+      return [{
+        date: new Date().toLocaleDateString('en-GB', { month: 'short', day: '2-digit' }),
+        planned: 0,
+        actual: 0,
+        cumulative: 0,
+        plannedCumulative: 0,
+        ppc: 0
+      }];
     }
+    
+    // Group tasks by their due dates to build timeline
+    const tasksByDate = tasks.reduce((acc: any, task: any) => {
+      const date = task.dueDate ? new Date(task.dueDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
+      if (!acc[date]) acc[date] = { planned: 0, completed: 0 };
+      acc[date].planned += 1;
+      if (task.status === 'completed') acc[date].completed += 1;
+      return acc;
+    }, {});
+    
+    // Convert to timeline format
+    const sortedDates = Object.keys(tasksByDate).sort();
+    let cumulativePlanned = 0;
+    let cumulativeCompleted = 0;
+    
+    return sortedDates.map(date => {
+      const dayData = tasksByDate[date];
+      cumulativePlanned += dayData.planned;
+      cumulativeCompleted += dayData.completed;
+      
+      return {
+        date: new Date(date).toLocaleDateString('en-GB', { month: 'short', day: '2-digit' }),
+        planned: dayData.planned,
+        actual: dayData.completed,
+        cumulative: cumulativeCompleted,
+        plannedCumulative: cumulativePlanned,
+        ppc: dayData.planned > 0 ? Math.round((dayData.completed / dayData.planned) * 100) : 0
+      };
+    });
   };
   
-  const allData = getDataByTimespan();
+  const allData = generateRealProgressData();
   
   // Filter data based on selected range
   const getFilteredData = () => {
@@ -199,6 +258,10 @@ export default function ProjectProgressChart() {
   };
   
   const data = getFilteredData();
+  
+  // Get selected project name for display
+  const selectedProject = selectedProjectId ? projects?.find((p: any) => p.id.toString() === selectedProjectId) : null;
+  const projectDisplayName = selectedProject ? selectedProject.name : "All Projects";
   
   // Calculate project metrics
   const totalPlanned = allData.reduce((sum, item) => sum + item.planned, 0);
@@ -508,7 +571,9 @@ export default function ProjectProgressChart() {
         <div className="flex flex-col space-y-2 md:space-y-0 md:flex-row md:justify-between md:items-center">
           <div>
             <CardTitle>Project Progress Timeline</CardTitle>
-            <CardDescription>Long-term progress tracking and projections</CardDescription>
+            <CardDescription>
+              {projectDisplayName} - Long-term progress tracking and projections
+            </CardDescription>
           </div>
           
           <div className="flex flex-wrap gap-2">
