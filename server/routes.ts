@@ -2,6 +2,7 @@ import express, { type Express, Request, Response, NextFunction } from "express"
 import { createServer, type Server } from "http";
 import { WebSocketServer } from "ws";
 import { storage } from "./storage";
+import { testDatabaseConnection } from "./db";
 import { z } from "zod";
 import WebSocket from "ws";
 import { predictConstraints, analyzeRisks } from "./services/openai";
