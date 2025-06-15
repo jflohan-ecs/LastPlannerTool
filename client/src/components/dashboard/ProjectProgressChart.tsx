@@ -213,9 +213,9 @@ export default function ProjectProgressChart() {
       }];
     }
     
-    // Group tasks by their due dates to build timeline
+    // Group tasks by their planned end dates to build timeline
     const tasksByDate = tasks.reduce((acc: any, task: any) => {
-      const date = task.dueDate ? new Date(task.dueDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
+      const date = task.plannedEnd ? new Date(task.plannedEnd).toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
       if (!acc[date]) acc[date] = { planned: 0, completed: 0 };
       acc[date].planned += 1;
       if (task.status === 'completed') acc[date].completed += 1;
